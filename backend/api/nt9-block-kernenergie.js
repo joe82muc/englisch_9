@@ -155,9 +155,11 @@ const probeR = {
       expected: "Viele Menschen wurden durch die Strahlung krank, zum Beispiel erkrankten Kinder an Schilddrüsenkrebs. Die Menschen aus der Umgebung mussten ihre Heimat verlassen, die Stadt Pripjat ist bis heute eine Geisterstadt in der Sperrzone. Lebensmittel wie Milch, Pilze und Wild waren belastet.",
       kriterien: "Je 1 Punkt für eine richtige Folge: Krankheiten durch Strahlung (z. B. Schilddrüsenkrebs), Evakuierung und Verlust der Heimat, Sperrzone bis heute, belastete Lebensmittel (Milch, Pilze, Wild), Angst, schwer erkrankte oder gestorbene Rettungskräfte.",
       keywords: ["krank", "krebs", "schilddrüse", "evakuier", "heimat", "sperrzone", "verlassen", "lebensmittel", "pilze", "milch", "angst"], points: 2, lines: 3 },
+    // 25.11.2026: Reihenfolge wie im neuen Modul K4 und im Schulbuch (Abklingbecken → CASTOR → Zwischenlager → Endlager).
+    // Die Bedeutung der Antwort-Nummern bleibt (0 Becken, 1 Zwischenlager, 2 CASTOR, 3 Endlager) – nur der Schlüssel ändert sich.
     { teil: T_RISIKEN, modul: "ke-risiken", type: "match", prompt: "Abgebrannte Brennelemente sind heiß und stark radioaktiv. Bringe ihren Weg in die richtige Reihenfolge.",
-      options: ["Abklingbecken im Kraftwerk (mehrere Jahre kühlen)", "Zwischenlager (mehrere Jahrzehnte)", "Transport im CASTOR-Behälter", "Endlager tief unter der Erde"],
-      rows: [{ text: "1. Station", answer: 0 }, { text: "2. Station", answer: 1 }, { text: "3. Station", answer: 2 }, { text: "4. Station", answer: 3 }] },
+      options: ["Abklingbecken im Kraftwerk (mehrere Jahre kühlen)", "Zwischenlager (mehrere Jahrzehnte)", "Verpacken im CASTOR-Behälter (für Transport und Lagerung)", "Endlager tief unter der Erde"],
+      rows: [{ text: "1. Station", answer: 0 }, { text: "2. Station", answer: 2 }, { text: "3. Station", answer: 1 }, { text: "4. Station", answer: 3 }] },
     GLEICH.endlager,
     GLEICH.plutonium,
 
