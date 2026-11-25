@@ -15,12 +15,21 @@
    - Englisch seit 21.10.2026 (REGEL_ENGLISCH; Wunsch der Lehrkraft: „tu bei englisch die note 6 funktion raus bei verlassen
      des tabs. die warnung bleibt trotzdem … copy past bleibt note 6 ohne vorwarnung“): Verlassen gibt keine Note 6 (die
      Seite warnt weiter und hält es fest), schon der erste Versuch zu kopieren oder einzufügen beendet die Probe – Note 6.
+   - Deutsch und Englisch seit 24.11.2026 (REGEL_VERMERK; Wunsch der Lehrkraft: „mach bei den deutschproben und
+     englichproben so dass die schüler nicht aus irgendwelchen gründen automatisch abgeben und mit 6 bewertet werden.
+     vermerke kopierversuche deutlich und auch was kopiert wurde“): Nichts beendet die Probe, nichts gibt sie von selbst ab,
+     keine automatische Note 6. Kopieren und Einfügen bleiben gesperrt, jeder Versuch bringt eine Warnung und wird mit Uhrzeit,
+     Art, Aufgabe und dem Text festgehalten (vermerk: true); Verlassen wird gewarnt und gezählt (Summe in Sekunden). Die
+     Lehrkraft sieht das bei der Abgabe („⚠️ 2 Kopierversuche“). Gilt für d7-proben.js (Deutsch 7/8, Englisch 7/9),
+     grammatik9r.js und vokabeltest.js – alle anderen Fächer behalten REGEL.
    Zählen und Warnen macht die Seite (js/probe-schutz.js, Angabe regel). Beendet = die Seite gibt sofort ab, das
    Proben-Modul gibt Note 6 (abbruch in der Abgabe). Die Lehrkraft kann die Note 6 aufheben (Route aufheben).
 
    Routen:
-     POST /api/probe-regel/vorfall  { modul, testId, code, verlassen, kopieren }  Seite meldet ihre Zahlen; Antwort:
-                                    die gezählten Zahlen (höchster Stand – auch nach Neuladen oder Gerätewechsel)
+     POST /api/probe-regel/vorfall  { modul, testId, code, verlassen, kopieren, wegSumme, kopierLog? }  Seite meldet ihre
+                                    Zahlen; Antwort: die gezählten Zahlen (höchster Stand – auch nach Neuladen oder
+                                    Gerätewechsel). kopierLog (seit 24.11.2026): die Kopier- und Einfügeversuche mit Text –
+                                    sie kommen in die Abgabe, auch wenn die Seite sie dort nicht mehr mitschickt.
      POST /api/probe-regel/aufheben { password, modul, submissionId, aufheben }   Note 6 aufheben / wieder setzen
    Die Proben-Module melden sich mit modulAnmelden(name, { aufheben(id, aufheben) }) an und rufen bei der Abgabe
    abbruchAusAbgabe(body, modul, testId, studentKey) auf; nach jedem Neurechnen note6(rec).
@@ -29,12 +38,17 @@
 const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
-const { probeKindPruefer } = require("./probe-kind");
+const { probeKindPruefer, kopierLogMischen, protokollMitLog } = require("./probe-kind");
 
 // verlassen: 0 = kein Höchstwert für die Zahl der Wechsel (nur Vokabeltests haben 5)
 const REGEL = { verlassen: 0, kopieren: 2, wegSekunden: 60 };
-// Englisch (Grammatikproben, große Proben Englisch 9): Verlassen ohne Note 6, erster Kopierversuch = Note 6
+// Englisch vom 21.10. bis 23.11.2026: Verlassen ohne Note 6, erster Kopierversuch = Note 6 (seit 24.11.2026 nicht mehr in Gebrauch)
 const REGEL_ENGLISCH = { verlassen: 0, kopieren: 1, wegSekunden: 0 };
+// Deutsch und Englisch seit 24.11.2026: keine Note 6, kein Beenden, kein automatisches Abgeben (auch nicht nach 5 Minuten Ruhe) –
+// nur Warnungen und Vermerke; vermerk: true = die Seite hält bei Kopierversuchen auch den Text fest
+const REGEL_VERMERK = { verlassen: 0, kopieren: 0, wegSekunden: 0, ruheMinuten: 0, vermerk: true };
+// Probe ohne jede automatische Note 6 und ohne automatisches Abgeben?
+const nurVermerk = (regel) => Boolean(regel && regel.vermerk === true && !regel.kopieren && !regel.wegSekunden && !regel.verlassen);
 const GRUENDE = ["verlassen", "kopieren", "weg"];
 const ABBRUCH_TEXT = {
   verlassen: (a) => `Test beendet: Die Testseite wurde ${a.verlassen}-mal verlassen (nach 4 Warnungen). Deshalb Note 6.`,
@@ -96,7 +110,9 @@ function ausAbgabe(body, modul, testId, studentKey, regel = REGEL) {
   const abbruch = abbruchAusAbgabe(body, gz, regel);
   return { abbruch, automatisch: abbruch ? "" : automatischAusAbgabe(body),
     kopierversuche: Math.max(anzahl(body.kopierversuche), anzahl(gz.kopieren)),
-    wegSekunden: Math.max(anzahl(body.wegSumme), anzahl(gz.wegSumme)) };
+    wegSekunden: Math.max(anzahl(body.wegSumme), anzahl(gz.wegSumme)),
+    // Kopierprotokoll, das die Seite schon während der Probe gemeldet hat (mit Text) – kommt in das Protokoll der Abgabe
+    kopierLog: Array.isArray(gz.kopierLog) ? gz.kopierLog : [] };
 }
 // Testregeln in eine neue Abgabe eintragen (nach dem Rechnen, vor dem Speichern)
 function eintragen(rec, stand) {
@@ -104,6 +120,10 @@ function eintragen(rec, stand) {
   rec.kopierversuche = stand.kopierversuche;
   rec.wegSekunden = stand.wegSekunden;   // Sekunden insgesamt verlassen (Vermerk in der Verwaltung)
   if (stand.automatisch) rec.automatisch = stand.automatisch;
+  if (Array.isArray(stand.kopierLog) && stand.kopierLog.length) {
+    const p = protokollMitLog(rec.protokoll, stand.kopierLog);
+    if (p) rec.protokoll = p;
+  }
   if (!stand.abbruch) return rec;
   rec.abbruch = stand.abbruch;
   if (!rec.kommentar) rec.kommentar = stand.abbruch.text;
@@ -178,6 +198,9 @@ function registerProbeRegel(app, opts = {}) {
       wegSumme: Math.max(anzahl(vorher.wegSumme), anzahl(req.body.wegSumme)),
       zeit: new Date().toISOString()
     };
+    // Kopier- und Einfügeversuche mit Text (Deutsch und Englisch seit 24.11.2026): was schon da ist, bleibt
+    const log = kopierLogMischen(vorher.kopierLog, req.body.kopierLog);
+    if (log.length) stand.kopierLog = log;
     db.eintraege[k] = stand;
     speicher.schreiben(db);
     res.json({ ok: true, verlassen: stand.verlassen, kopieren: stand.kopieren, wegSumme: stand.wegSumme, regel: REGEL });
@@ -215,5 +238,5 @@ function aufhebenMit({ lesen, schreiben, neu }) {
   };
 }
 
-module.exports = { REGEL, REGEL_ENGLISCH, ABBRUCH_TEXT, AUTOMATISCH, regelDerSeite, abbruchAusAbgabe, automatischAusAbgabe, ausAbgabe, note6, eintragen, aufhebenSetzen,
+module.exports = { REGEL, REGEL_ENGLISCH, REGEL_VERMERK, nurVermerk, ABBRUCH_TEXT, AUTOMATISCH, regelDerSeite, abbruchAusAbgabe, automatischAusAbgabe, ausAbgabe, note6, eintragen, aufhebenSetzen,
   modulAnmelden, gezaehlt, vergessen, registerProbeRegel, aufhebenMit };

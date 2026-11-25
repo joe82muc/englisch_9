@@ -443,7 +443,7 @@ test("Eigenständige Fassung (eigen, z. B. Nachholprobe der M7 für alle): schre
   }, { opts: { tests: proben } });
 });
 
-test("Fassung C ohne 1-Minuten-Regel (wegSekunden 0, z. B. Nachholprobe 2 der M7): Verlassen gibt keine Note 6, Kopieren schon", async () => {
+test("Testregeln Deutsch seit 24.11.2026: weder Verlassen noch Kopieren gibt Note 6 (Fassung A wie C), Kopierversuche stehen mit Text in der Abgabe", async () => {
   const proben = PROBEN();
   const items = () => [{ type: "choice", prompt: "Welcher Satz steht im Passiv?", options: ["Das Buch wird gelesen.", "Das Buch liegt hier.", "Das Buch wird spannend."], answer: 0 },
     { type: "match", prompt: "Ordne zu.", pairs: [["früher", "Wasser holen"], ["heute", "spielen"]] }];
@@ -456,19 +456,27 @@ test("Fassung C ohne 1-Minuten-Regel (wegSekunden 0, z. B. Nachholprobe 2 der M7
     assert.equal((await lehrer("unlock", { testId: "d7-p9-m-c", open: true })).status, 200);
     const c = (await get("list")).tests.find((t) => t.id === "d7-p9-m-c");
     assert.equal(c.wegSekunden, 0); assert.equal(c.variante, "C");
-    assert.equal((await get("list")).tests.find((t) => t.id === "d7-p9-m-a").wegSekunden, undefined);
-    assert.equal((await post("start", { testId: "d7-p9-m-c", code: "101" })).data.test.wegSekunden, 0);
-    assert.equal((await post("start", { testId: "d7-p9-m-a", code: "101" })).data.test.wegSekunden, undefined);
-    // 5 Minuten weg: in Fassung A Note 6, in Fassung C nur vermerkt (auch wenn eine Seite „weg“ als Grund meldet)
+    // jede Fassung meldet der Seite: nichts beendet die Probe (eine ältere Seite liest wegSekunden und kopieren)
+    const REGEL_SEITE = { wegSekunden: 0, kopieren: 0, verlassen: 0, ruheMinuten: 0, vermerk: true };
+    for (const id of ["d7-p9-m-a", "d7-p9-m-c"]) {
+      const t = (await post("start", { testId: id, code: "101" })).data.test;
+      assert.deepEqual({ wegSekunden: t.wegSekunden, kopieren: t.kopieren, verlassen: t.verlassen, ruheMinuten: t.ruheMinuten, vermerk: t.vermerk }, REGEL_SEITE, id);
+    }
+    // 5 Minuten weg: nur vermerkt (auch wenn eine Seite „weg“ als Grund meldet)
     assert.equal((await post("submit", { testId: "d7-p9-m-a", code: "101", answers: a, ...weg })).status, 200);
     assert.equal((await post("submit", { testId: "d7-p9-m-c", code: "101", answers: a, ...weg })).status, 200);
     const [abgA] = await abgaben("d7-p9-m-a"), [abgC] = await abgaben("d7-p9-m-c");
-    assert.equal(abgA.grade, 6); assert.equal(abgA.abbruch.grund, "weg");
-    assert.equal(abgC.abbruch, undefined); assert.equal(abgC.grade, 1); assert.equal(abgC.wegSekunden, 300, "die Lehrkraft sieht trotzdem, wie lange das Kind weg war");
-    // Kopieren: auch in Fassung C beim 2. Versuch Note 6
-    assert.equal((await post("submit", { testId: "d7-p9-m-c", code: "400", answers: a, regel: true, kopierversuche: 2 })).status, 200);
-    const k = (await abgaben("d7-p9-m-c")).find((r) => r.code === "400");
-    assert.equal(k.grade, 6); assert.equal(k.abbruch.grund, "kopieren");
+    assert.equal(abgA.abbruch, undefined); assert.equal(abgA.grade, 1); assert.equal(abgA.wegSekunden, 300, "die Lehrkraft sieht, wie lange das Kind weg war");
+    assert.equal(abgC.abbruch, undefined); assert.equal(abgC.grade, 1); assert.equal(abgC.wegSekunden, 300);
+    // Kopieren: auch beim 2. (und 5.) Versuch keine Note 6 – Zahl und Text stehen in der Abgabe
+    assert.equal((await post("submit", { testId: "d7-p9-m-a", code: "400", answers: a, regel: true, kopierversuche: 5, abbruch: { grund: "kopieren" },
+      protokoll: { kopieren: [{ zeit: "2026-11-24T08:05:00.000Z", art: "copy", zeichen: 21, text: "Das Buch wird gelesen.", feld: "Aufgabe 1" }],
+        einfuegen: [{ zeit: "2026-11-24T08:06:00.000Z", art: "paste", zeichen: 12, woerter: 2, erlaubt: false, text: "Wasser holen", feld: "Aufgabe 2 · früher" }] } })).status, 200);
+    const k = (await abgaben("d7-p9-m-a")).find((r) => r.code === "400");
+    assert.equal(k.grade, 1); assert.equal(k.abbruch, undefined); assert.equal(k.kopierversuche, 5);
+    assert.equal(k.lehrerKommentar || "", "", "kein Kommentar „Probe beendet“");
+    assert.equal(k.protokoll.kopieren[0].text, "Das Buch wird gelesen.");
+    assert.equal(k.protokoll.einfuegen[0].feld, "Aufgabe 2 · früher");
   }, { opts: { tests: proben } });
 });
 
@@ -483,7 +491,7 @@ test("Probenmodus: Protokoll (Wechsel, Einfügen, Kopieren, Textsprünge) kommt 
     const protokoll = {
       wechsel: [{ art: "verborgen", von: "2026-10-06T09:24:13.000Z", bis: "2026-10-06T09:24:18.000Z", sekunden: 5 }, { art: "fokus", von: "2026-10-06T09:41:02.000Z", bis: "2026-10-06T09:41:47.000Z", sekunden: 45 },
         { art: "irgendwas", von: "kein Datum", bis: "x", sekunden: 1 }],
-      einfuegen: [{ zeit: "2026-10-06T09:37:15.000Z", zeichen: 512, woerter: 84, erlaubt: true, text: "DARF NICHT GESPEICHERT WERDEN" }],
+      einfuegen: [{ zeit: "2026-10-06T09:37:15.000Z", zeichen: 512, woerter: 84, erlaubt: true, text: "Eingefügter Text " + "x".repeat(400), feld: "Aufgabe 3" }],
       kopieren: [{ zeit: "2026-10-06T09:38:00.000Z", art: "cut", zeichen: 40 }],
       spruenge: [{ zeit: "2026-10-06T09:50:00.000Z", woerter: 38, sekunden: 3, vorher: 412, nachher: 450 }],
       geheim: "weg damit"
@@ -493,17 +501,18 @@ test("Probenmodus: Protokoll (Wechsel, Einfügen, Kopieren, Textsprünge) kommt 
     assert.equal(row.verlassen, 2);
     assert.equal(row.protokoll.wechsel.length, 2, "Eintrag ohne gültige Zeit fällt weg");
     assert.deepEqual(row.protokoll.wechsel[1], { art: "fokus", von: "2026-10-06T09:41:02.000Z", bis: "2026-10-06T09:41:47.000Z", sekunden: 45 });
-    assert.deepEqual(row.protokoll.einfuegen[0], { zeit: "2026-10-06T09:37:15.000Z", zeichen: 512, woerter: 84, erlaubt: true });
+    // seit 24.11.2026 mit dem Text (gekürzt auf 300 Zeichen) und der Aufgabe – Wunsch der Lehrkraft: „vermerke … auch was kopiert wurde“
+    assert.deepEqual(row.protokoll.einfuegen[0], { zeit: "2026-10-06T09:37:15.000Z", zeichen: 512, woerter: 84, erlaubt: true, text: ("Eingefügter Text " + "x".repeat(400)).slice(0, 300), feld: "Aufgabe 3" });
     assert.deepEqual(row.protokoll.kopieren[0], { zeit: "2026-10-06T09:38:00.000Z", art: "cut", zeichen: 40 });
     assert.equal(row.protokoll.spruenge[0].woerter, 38);
-    assert.ok(!JSON.stringify(row).includes("DARF NICHT") && !JSON.stringify(row).includes("weg damit"), "Inhalte werden nie gespeichert");
+    assert.ok(!JSON.stringify(row).includes("weg damit"), "Fremdes wird nicht gespeichert");
     const punkteVorher = row.score;
     // das Protokoll ändert weder Punkte noch Stand, und das Kind sieht es in der Korrektur nicht
     await lehrer("bestaetigen", { submissionId: row.id }); await lehrer("freigeben", { submissionId: row.id });
     const k = await post("korrektur", { code: "101", testId: "d7-p9-m-a" });
     assert.equal(k.status, 200);
     assert.equal(k.data.korrektur.score, punkteVorher);
-    assert.ok(!JSON.stringify(k.data).includes("protokoll") && !JSON.stringify(k.data).includes("sekunden"));
+    assert.ok(!JSON.stringify(k.data).includes("protokoll") && !JSON.stringify(k.data).includes("sekunden") && !JSON.stringify(k.data).includes("Eingefügter Text"));
     // ohne Protokoll (ältere Seite): Abgabe geht trotzdem
     await post("submit", { testId: "d7-p9-m-a", code: "400", answers: antworten(1) });
     assert.equal((await abgaben("d7-p9-m-a")).find((r) => r.code === "400").protokoll, undefined);

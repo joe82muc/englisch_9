@@ -115,25 +115,28 @@ test("Vokabeltest: weiterbearbeiten, Vorfälle werden angenommen, Zurücknehmen 
   assert.equal((await erlauben("vokabeltest", "vt_gibtsnicht")).status, 404);
 });
 
-test("Grammatik (Englisch): Regeln beim Start, Verlassen ohne Note 6, 1. Kopierversuch = Note 6, weiterbearbeiten", async () => {
+test("Grammatik (Englisch): Regeln beim Start, weder Verlassen noch Kopieren gibt Note 6 (seit 24.11.2026), weiterbearbeiten", async () => {
   const s = await post("/api/grammatik9r/start", { testId: "e9r-g-w", code: "302" });
-  assert.deepEqual(s.data.regel, { verlassen: 0, kopieren: 1, wegSekunden: 0 });
+  assert.deepEqual(s.data.regel, { verlassen: 0, kopieren: 0, wegSekunden: 0, ruheMinuten: 0, vermerk: true });
   await post("/api/grammatik9r/submit", { testId: "e9r-g-w", code: "302", answers: [1, 1], regel: true, wegSumme: 200, kopierversuche: 0 });
   let rec = (await post("/api/grammatik9r/results", { password: PW, testId: "e9r-g-w" })).data.submissions.find((x) => x.code === "302");
   assert.equal(rec.grade, 1, "200 Sekunden weg: keine Note 6");
   assert.equal(rec.abbruch, undefined);
   assert.equal(rec.wegSekunden, 200);
-  // Kopierversuch beim Weiterbearbeiten: Note 6 (Text sagt „ohne Vorwarnung“)
+  // Kopierversuch beim Weiterbearbeiten (auch wenn eine ältere Seite „kopieren“ meldet): keine Note 6, Zahl und Text stehen da
   await erlauben("grammatik9r", rec.id);
-  await post("/api/grammatik9r/submit", { testId: "e9r-g-w", code: "302", answers: [1, 1], regel: true, kopierversuche: 1, regelKopieren: 1, abbruch: { grund: "kopieren" } });
+  await post("/api/grammatik9r/submit", { testId: "e9r-g-w", code: "302", answers: [1, 1], regel: true, kopierversuche: 1, regelKopieren: 1, abbruch: { grund: "kopieren" },
+    protokoll: { einfuegen: [{ zeit: "2026-11-24T08:01:00.000Z", art: "paste", zeichen: 9, woerter: 2, erlaubt: false, text: "he is not", feld: "Aufgabe 2" }] } });
   rec = (await post("/api/grammatik9r/results", { password: PW, testId: "e9r-g-w" })).data.submissions.find((x) => x.code === "302");
-  assert.equal(rec.grade, 6);
-  assert.equal(rec.abbruch.grund, "kopieren");
-  assert.match(rec.kommentar, /ohne Vorwarnung/);
+  assert.equal(rec.grade, 1);
+  assert.equal(rec.abbruch, undefined);
+  assert.equal(rec.kommentar, undefined);
+  assert.equal(rec.kopierversuche, 1);
+  assert.equal(rec.protokoll.einfuegen[0].text, "he is not");
   assert.equal(rec.fassungen[0].grade, 1);
 
-  // Übergang: ältere, noch offene Seite (ohne regelKopieren) hat beim 1. Kopierversuch nur gewarnt – keine Note 6
-  await post("/api/grammatik9r/submit", { testId: "e9r-g-w", code: "304", answers: [1, 1], regel: true, kopierversuche: 1 });
+  // ältere, noch offene Seite (ohne regelKopieren): auch der 2. Kopierversuch gibt keine Note 6
+  await post("/api/grammatik9r/submit", { testId: "e9r-g-w", code: "304", answers: [1, 1], regel: true, kopierversuche: 2, abbruch: { grund: "kopieren" } });
   const alt = (await post("/api/grammatik9r/results", { password: PW, testId: "e9r-g-w" })).data.submissions.find((x) => x.code === "304");
   assert.equal(alt.abbruch, undefined);
   assert.equal(alt.grade, 1);
@@ -147,11 +150,12 @@ test("NT-7-Familie (Informatik 7): weiterbearbeiten", async () => {
     ersteAntworten: [2, 1], neueAntworten: [2, 0], seite: { f: [], k: [], r: [2] }, mehr: { testId: "inf7-w-r" }, punkteVorher: 1, punkteNachher: 2 });
 });
 
-test("Englisch 9 (große Proben): ohne Zeitbegrenzung, Englisch-Regeln, weiterbearbeiten mit Zwischenstand", async () => {
+test("Englisch 9 (große Proben): ohne Zeitbegrenzung, ohne Note-6-Regel (seit 24.11.2026), weiterbearbeiten mit Zwischenstand", async () => {
   const s = await post("/api/e9/proben/start", { testId: "e9-p9-r-a", code: "301" });
   assert.equal(s.status, 200);
   assert.equal(s.data.test.wegSekunden, 0);
-  assert.equal(s.data.test.kopieren, 1);
+  assert.equal(s.data.test.kopieren, 0);
+  assert.equal(s.data.test.vermerk, true);
   assert.equal(s.data.test.ohneZeit, true);
   assert.equal(s.data.sitzung.timer, false, "keine Restzeit auf der Seite");
   const liste = (await (await fetch(basis + "/api/e9/proben/list")).json()).tests;
@@ -177,7 +181,8 @@ test("Englisch 9 (große Proben): ohne Zeitbegrenzung, Englisch-Regeln, weiterbe
   const danach = await alle();
   assert.equal(danach.length, 1);
   assert.notEqual(danach[0].id, alt.id);
-  assert.equal(danach[0].abbruch.grund, "kopieren", "1. Kopierversuch = Note 6");
+  assert.equal(danach[0].abbruch, undefined, "Kopierversuch: keine Note 6 mehr");
+  assert.equal(danach[0].kopierversuche, 1);
   assert.equal(danach[0].fassungen.length, 1);
 });
 

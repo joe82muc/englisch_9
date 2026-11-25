@@ -50,19 +50,39 @@ const verlassenZahl = (v) => Math.max(0, Math.min(999, parseInt(v, 10) || 0));
 
 /* Protokoll des Probenmodus (js/probe-schutz.js auf der Website), mit der Abgabe geschickt und bei ihr gespeichert:
    wechsel   [{ art: "verborgen" | "fokus" | "geschlossen", von, bis, sekunden }]   Seite verlassen – mit Uhrzeit und Dauer
-   einfuegen [{ zeit, zeichen, woerter, erlaubt }]   kopieren [{ zeit, art, zeichen }]   spruenge [{ zeit, woerter, … }]
-   Nur Zeitpunkte und Zahlen: Eingefügter oder kopierter Text wird nie übertragen. Welche andere Seite oder App offen
-   war, kann ein Browser nicht erkennen – das steht nirgends. Nichts davon bewertet eine Probe; was die Ereignisse
-   bedeuten, entscheidet die Lehrkraft. Ohne Ereignisse: undefined (es wird nichts gespeichert). */
+   einfuegen [{ zeit, zeichen, woerter, erlaubt, art?, text?, feld? }]   kopieren [{ zeit, art, zeichen, text?, feld? }]
+   spruenge  [{ zeit, woerter, … }]
+   Welche andere Seite oder App offen war, kann ein Browser nicht erkennen – das steht nirgends. Nichts davon bewertet eine
+   Probe; was die Ereignisse bedeuten, entscheidet die Lehrkraft. Ohne Ereignisse: undefined (es wird nichts gespeichert).
+   Seit 24.11.2026 (Deutsch und Englisch, Wunsch der Lehrkraft: „vermerke kopierversuche deutlich und auch was kopiert
+   wurde“): Bei Kopier-, Ausschneide- und Einfügeversuchen schickt die Seite auch den Text (markierter Text bzw. Text der
+   Zwischenablage, höchstens 300 Zeichen) und wo es war (feld: „Aufgabe 3 · Antwort 2“). Einfügen: art "paste" (eingefügt)
+   oder "drop" (hineingezogen). Andere Fächer schicken keinen Text – dort bleibt es bei Zeiten und Mengen. */
+const KOPIER_TEXT_MAX = 300;
+const kopierText = (v) => String(v == null ? "" : v).replace(/\r\n?/g, "\n").slice(0, KOPIER_TEXT_MAX);
+const kopierFeld = (v) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, 120);
+// text und feld nur, wenn es sie gibt (ältere Seiten und andere Fächer schicken sie nicht)
+function mitText(aus, e) {
+  if (e && typeof e.text === "string" && e.text) aus.text = kopierText(e.text);
+  if (e && typeof e.feld === "string" && kopierFeld(e.feld)) aus.feld = kopierFeld(e.feld);
+  return aus;
+}
+const istZeitP = (v) => typeof v === "string" && v.length <= 30 && !Number.isNaN(Date.parse(v));
+const ganzP = (v, max) => Math.max(0, Math.min(max, Math.round(Number(v)) || 0));
+function einfuegeEintrag(e) {
+  const aus = { zeit: e.zeit, zeichen: ganzP(e.zeichen, 1000000), woerter: ganzP(e.woerter, 200000), erlaubt: e.erlaubt === true };
+  if (e.art === "drop" || e.art === "paste") aus.art = e.art;
+  return mitText(aus, e);
+}
+function kopierEintrag(e) { return mitText({ zeit: e.zeit, art: e.art === "cut" ? "cut" : "copy", zeichen: ganzP(e.zeichen, 1000000) }, e); }
 function protokollSauber(p) {
-  const istZeit = (v) => typeof v === "string" && v.length <= 30 && !Number.isNaN(Date.parse(v));
-  const ganz = (v, max) => Math.max(0, Math.min(max, Math.round(Number(v)) || 0));
+  const istZeit = istZeitP, ganz = ganzP;
   const liste = (v) => (Array.isArray(v) ? v.slice(0, 100) : []);
   const aus = {
     wechsel: liste(p && p.wechsel).filter((w) => w && istZeit(w.von) && istZeit(w.bis))
       .map((w) => ({ art: ["fokus", "geschlossen"].includes(w.art) ? w.art : "verborgen", von: w.von, bis: w.bis, sekunden: ganz(w.sekunden, 86400) })),
-    einfuegen: liste(p && p.einfuegen).filter((e) => e && istZeit(e.zeit)).map((e) => ({ zeit: e.zeit, zeichen: ganz(e.zeichen, 1000000), woerter: ganz(e.woerter, 200000), erlaubt: e.erlaubt === true })),
-    kopieren: liste(p && p.kopieren).filter((e) => e && istZeit(e.zeit)).map((e) => ({ zeit: e.zeit, art: e.art === "cut" ? "cut" : "copy", zeichen: ganz(e.zeichen, 1000000) })),
+    einfuegen: liste(p && p.einfuegen).filter((e) => e && istZeit(e.zeit)).map(einfuegeEintrag),
+    kopieren: liste(p && p.kopieren).filter((e) => e && istZeit(e.zeit)).map(kopierEintrag),
     spruenge: liste(p && p.spruenge).filter((e) => e && istZeit(e.zeit))
       .map((e) => ({ zeit: e.zeit, woerter: ganz(e.woerter, 200000), sekunden: ganz(e.sekunden, 600), vorher: ganz(e.vorher, 200000), nachher: ganz(e.nachher, 200000) }))
   };
@@ -133,5 +153,57 @@ function abgabeOhneErgebnis(_req, res, next) {
   next();
 }
 
-module.exports = { probeKindPruefer, zugVonKlasse, probeOffen, NACHFRIST_MS, verlassenZahl, protokollSauber, LRS_REGEL, GRADE_SCALE_M, GRADE_SCALE_R,
+/* Kopierprotokoll (seit 24.11.2026): die Kopier- und Einfügeversuche, die die Seite schon während der Probe mit den
+   Zählungen meldet (/api/probe-regel/vorfall, /api/vokabeltest/vorfall) – damit sie auch dann bei der Lehrkraft ankommen,
+   wenn das Kind auf einem anderen Gerät weiterschreibt oder die Lehrkraft einen Zwischenstand übernimmt.
+   Ein Eintrag: { zeit, art: "copy" | "cut" | "paste" | "drop", zeichen, text?, feld?, erlaubt? }. */
+const KOPIER_LOG_MAX = 50;
+function kopierLogSauber(liste) {
+  return (Array.isArray(liste) ? liste.slice(0, KOPIER_LOG_MAX) : []).filter((e) => e && istZeitP(e.zeit))
+    .map((e) => (e.art === "paste" || e.art === "drop" ? { ...einfuegeEintrag(e), art: e.art } : kopierEintrag(e)));
+}
+// Zwei Kopierprotokolle zusammenführen (gleicher Zeitpunkt und gleiche Art = derselbe Versuch), nach der Zeit geordnet
+function kopierLogMischen(a, b) {
+  const aus = [], schon = new Set();
+  [].concat(kopierLogSauber(a), kopierLogSauber(b)).forEach((e) => {
+    const k = e.zeit + "|" + e.art;
+    if (schon.has(k)) return;
+    schon.add(k); aus.push(e);
+  });
+  return aus.sort((x, y) => String(x.zeit).localeCompare(String(y.zeit))).slice(-KOPIER_LOG_MAX);
+}
+// Das Kopierprotokoll in das Protokoll einer Abgabe übernehmen: was dort schon steht, bleibt; was nur der Server kennt,
+// kommt dazu (kopieren: copy/cut, einfuegen: paste/drop). Ergebnis wie protokollSauber (undefined ohne Ereignisse).
+function protokollMitLog(protokoll, log) {
+  const p = protokollSauber(protokoll) || { wechsel: [], einfuegen: [], kopieren: [], spruenge: [] };
+  const da = new Set([].concat(p.kopieren.map((e) => e.zeit + "|" + e.art), p.einfuegen.map((e) => e.zeit + "|" + (e.art || "paste"))));
+  kopierLogSauber(log).forEach((e) => {
+    const k = e.zeit + "|" + e.art;
+    if (da.has(k) || (e.art === "paste" && da.has(e.zeit + "|drop"))) return;
+    if (e.art === "copy" || e.art === "cut") { if (p.kopieren.length < 100) p.kopieren.push(kopierEintrag(e)); }
+    else if (p.einfuegen.length < 100) p.einfuegen.push(einfuegeEintrag(e));
+    da.add(k);
+  });
+  p.kopieren.sort((x, y) => String(x.zeit).localeCompare(String(y.zeit)));
+  p.einfuegen.sort((x, y) => String(x.zeit).localeCompare(String(y.zeit)));
+  return protokollSauber(p);
+}
+// Kopierversuche einer Abgabe für die Lehrkraft: die Zahl (Testregeln, sonst die verhinderten Versuche mit Inhalt im Protokoll)
+// und die Liste mit Zeit, Art, Text und Feld (erlaubtes Einfügen steht mit erlaubt: true dabei)
+function kopierversucheVon(rec) {
+  const p = (rec && rec.protokoll) || {};
+  const liste = [].concat((p.kopieren || []).map((e) => ({ ...e })), (p.einfuegen || []).map((e) => ({ ...e, art: e.art || "paste" })))
+    .sort((x, y) => String(x.zeit).localeCompare(String(y.zeit)));
+  const gezaehlt = liste.filter((e) => !e.erlaubt && (e.zeichen > 0 || e.text)).length;
+  return { zahl: Math.max(Number(rec && rec.kopierversuche) || 0, gezaehlt), liste };
+}
+
+// Für eine Spalte im CSV-Export: „kopiert: … | eingefügt: …“ (nur Versuche mit Text)
+const ART_WORT = { copy: "kopiert", cut: "ausgeschnitten", paste: "eingefügt", drop: "hineingezogen" };
+function kopierTextListe(liste) {
+  return (liste || []).filter((e) => e && e.text).map((e) => (ART_WORT[e.art] || "kopiert") + (e.feld ? " (" + e.feld + ")" : "") + ": " + String(e.text).replace(/\s+/g, " ")).join(" | ").slice(0, 2000);
+}
+
+module.exports = { probeKindPruefer, kopierTextListe, zugVonKlasse, probeOffen, NACHFRIST_MS, verlassenZahl, protokollSauber, kopierLogSauber, kopierLogMischen, protokollMitLog,
+  kopierversucheVon, einfuegeEintrag, kopierEintrag, KOPIER_TEXT_MAX, LRS_REGEL, GRADE_SCALE_M, GRADE_SCALE_R,
   ABGABE_ROUTEN, ohneErgebnis, abgabeOhneErgebnis };

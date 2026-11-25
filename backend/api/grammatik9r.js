@@ -30,11 +30,14 @@
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
-const { probeKindPruefer, probeOffen, verlassenZahl, protokollSauber } = require("./probe-kind");
+const { probeKindPruefer, probeOffen, verlassenZahl, protokollSauber, kopierversucheVon, kopierTextListe } = require("./probe-kind");
 const probeRegel = require("./probe-regel");
 const Weiter = require("./probe-weiter");
-// Testregeln Englisch (21.10.2026): Verlassen ohne Note 6 (nur Warnung), erster Kopierversuch = Note 6 – geht beim Start an die Seite
-const REGEL = probeRegel.REGEL_ENGLISCH;
+// Testregeln Englisch – geht beim Start an die Seite. Seit 24.11.2026 (Wunsch der Lehrkraft: „mach bei den deutschproben und
+// englichproben so dass die schüler nicht aus irgendwelchen gründen automatisch abgeben und mit 6 bewertet werden. vermerke
+// kopierversuche deutlich und auch was kopiert wurde“): keine automatische Note 6, nichts beendet oder gibt von selbst ab;
+// Kopieren und Einfügen bleiben gesperrt, jeder Versuch wird mit Text festgehalten (vorher: 1. Kopierversuch = Note 6)
+const REGEL = probeRegel.REGEL_VERMERK;
 
 /* ------------------------------------------------------------------
    Notenschluessel
@@ -635,12 +638,14 @@ function registerGrammatik9rRoutes(app, opts) {
     if (testId) rows = rows.filter((r) => r.testId === testId);
 
     const esc = (v) => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
-    const header = ["Datum", "Test", "Klasse", "Nachname", "Vorname", "Punkte", "Von", "Prozent", "Note", "Abgabe"];
+    // Kopierversuche (seit 24.11.2026): Zahl und was kopiert oder eingefügt werden sollte
+    const header = ["Datum", "Test", "Klasse", "Nachname", "Vorname", "Punkte", "Von", "Prozent", "Note", "Abgabe", "Kopierversuche", "Kopiert (Text)"];
     const lines = [header.map(esc).join(";")];
     rows.forEach((r) => {
+      const kv = kopierversucheVon(r);
       lines.push([
         r.testDate, r.testTitle, r.className, r.lastName, r.firstName,
-        r.score, r.total, r.percent, r.grade, r.submittedAt
+        r.score, r.total, r.percent, r.grade, r.submittedAt, kv.zahl, kopierTextListe(kv.liste)
       ].map(esc).join(";"));
     });
     res.setHeader("Content-Type", "text/csv; charset=utf-8");

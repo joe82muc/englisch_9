@@ -18,8 +18,9 @@
  * Jede Probe gibt es viermal: zug "R" oder "M", variante "A" oder "B" (B = Nachschreiber, eigene Texte und Aufgaben).
  * Kennungen: d7-p<nr>-<r|m>-<a|b|c>. Eine gesperrte Variante B oder C steht nicht in der Liste der Kinder.
  * Fassung C gibt es nur als weitere Nachholprobe (Probe 6 M7, Nachholprobe 2).
- * wegSekunden an der Probe: eigene Grenze der Testregeln für das Verlassen (0 = keine Note 6 für Abwesenheit, z. B.
- * Nachholprobe 2) – Kopierversuche zählen weiter, Verlassen wird weiter festgehalten (probe-regel.js).
+ * Testregeln seit 24.11.2026 für alle Deutsch- und Englisch-Proben (probe-regel.js, REGEL_VERMERK): keine automatische
+ * Note 6, nichts beendet die Probe oder gibt sie von selbst ab – Kopierversuche (mit Text) und Verlassen werden gewarnt und
+ * vermerkt. Die frühere Angabe wegSekunden an einer Probe (Nachholprobe 2) hat damit keine Wirkung mehr.
  * Die Note richtet sich nach dem Zug des Kindes (M: 50 % = Note 4, R: 50 % = Note 3) – außer die Probe legt den
  * Schlüssel mit notenzug: "R" | "M" selbst fest (Probe 6 M7, Nachholprobe: R-Schlüssel).
  * Wer Variante A oder B einer Nummer abgegeben hat, hat „diese Probe geschrieben“. Eine Fassung mit eigen: true steht
@@ -52,8 +53,9 @@
  *   POST start    { testId, code } -> Texte und Aufgaben ohne Lösungen
  *   POST submit   { testId, code, answers, verlassen, protokoll } -> { ok, angekommen } (kein Ergebnis)
  *                 protokoll = was js/probe-schutz.js während der Probe festgehalten hat: Wechsel mit Dauer,
- *                 Einfügeversuche, Kopieren, Textsprünge – nur Zeiten und Mengen, nie Inhalte. Die Lehrkraft sieht
- *                 es in der Korrektur; es ändert weder Punkte noch Note.
+ *                 Einfügeversuche, Kopieren, Textsprünge – Zeiten und Mengen, seit 24.11.2026 bei Kopier- und
+ *                 Einfügeversuchen auch der Text (höchstens 300 Zeichen) und die Aufgabe. Die Lehrkraft sieht es in der
+ *                 Korrektur; es ändert weder Punkte noch Note.
  *   POST teacher/probe-einstellung { nr, einfuegen: "sperren" | "protokollieren" }   gilt für alle Fassungen der Probe
  *   POST meine    { code }         -> eigene Abgaben mit Rückgabestatus
  *   POST korrektur{ code, testId } -> die freigegebene Korrektur (merkt das erste Öffnen)
@@ -92,8 +94,7 @@
  *   teil       an jeder Aufgabe: Prüfungsteil ("A Listening" …) – die Seite setzt davor eine Überschrift
  *   Die KI bekommt zusätzlich die Regeln für die Fremdsprache (Inhalt vor Form beim Hör- und Leseverstehen,
  *   Sprachmittlung ist keine Übersetzung, Rückmeldung auf Deutsch).
- *   Englisch seit 21.10.2026 (Wunsch der Lehrkraft): Testregeln probeRegel.REGEL_ENGLISCH – Verlassen gibt keine Note 6
- *   (nur Warnung und Vermerk), schon der erste Kopierversuch beendet die Probe mit Note 6. Und keine Zeitbegrenzung („mach
+ *   Englisch seit 21.10.2026 (Wunsch der Lehrkraft): keine Zeitbegrenzung („mach
  *   auch bei englisch probe keine zeitbegrenzung also z.B. 60 minuten“): keine Restzeit auf der Seite (ohneZeit), keine
  *   „überzogenen“ Minuten in der Abgabe – minutes der Probe ist nur noch ein Richtwert.
  *
@@ -104,7 +105,7 @@
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
-const { probeKindPruefer, probeOffen, verlassenZahl, LRS_REGEL, GRADE_SCALE_M, GRADE_SCALE_R } = require("./probe-kind");
+const { probeKindPruefer, probeOffen, verlassenZahl, LRS_REGEL, GRADE_SCALE_M, GRADE_SCALE_R, einfuegeEintrag, kopierEintrag, kopierversucheVon, kopierTextListe } = require("./probe-kind");
 const probeRegel = require("./probe-regel");
 const Weiter = require("./probe-weiter");
 const Zeilen = require("./d7-zeilen");
@@ -265,7 +266,8 @@ function registerD7ProbenRoutes(app, opts) {
   const AUSBESSERN = MARKEN && opts.ausbessern === true, LRS_FELDER = opts.lrsFelder === true && Boolean(askAnthropic);
   //   kopierenNurVermerk – „reinkopieren ist verboten und wird protokolliert“ (Englisch 7, 09.11.2026): Einfügen und Kopieren
   //                bleiben gesperrt, jeder Versuch wird mit Uhrzeit festgehalten – aber keine automatische Note 6 (kopieren: 0).
-  const KOPIEREN_VERMERK = FREMD && opts.kopierenNurVermerk === true;
+  //                Seit 24.11.2026 gilt das für alle Deutsch- und Englisch-Proben (REGEL_VERMERK, siehe regelVon) – die Angabe wirkt
+  //                nicht mehr extra.
   //   temperatur – „die ki soll mit einheitlicher temperatur die probe auswerten“ (Englisch 7, 14.11.2026): feste Temperatur
   //                (0) für jede Bewertung der Probe; server.js gibt sie nur an Modelle weiter, die sie kennen (Haiku 4.5 …).
   const KI_OPT = typeof opts.temperatur === "number" ? { milde: false, temperatur: opts.temperatur } : { milde: false };
@@ -313,13 +315,18 @@ function registerD7ProbenRoutes(app, opts) {
   const eigen = (test) => Boolean(test && test.eigen);
   const probeSchluessel = (test) => (eigen(test) ? test.id : String(test.nr));
   const gleicheProbe = (row, test) => (eigen(test) || eigen(tests[row.testId]) ? row.testId === test.id : row.nr === test.nr);
-  // Testregeln dieser Probe: wegSekunden an der Probe ersetzt die 1-Minuten-Grenze (0 = Verlassen gibt keine Note 6).
-  // Englisch: Verlassen ohne Note 6, erster Kopierversuch = Note 6 (REGEL_ENGLISCH); mit kopierenNurVermerk (Englisch 7) gar keine Note 6
-  const hatWeg = (test) => test.wegSekunden !== undefined;
-  const REGEL_FREMD = KOPIEREN_VERMERK ? { ...probeRegel.REGEL_ENGLISCH, kopieren: 0 } : probeRegel.REGEL_ENGLISCH;
-  const regelVon = (test) => (FREMD ? REGEL_FREMD : hatWeg(test) ? { ...probeRegel.REGEL, wegSekunden: test.wegSekunden } : probeRegel.REGEL);
-  // Was die Seite von den Testregeln wissen muss (Abweichungen von der Vorgabe) – und ob die Probe ohne Zeitbegrenzung läuft
-  const regelSeite = (test) => (FREMD ? { wegSekunden: 0, kopieren: REGEL_FREMD.kopieren, ohneZeit: true } : hatWeg(test) ? { wegSekunden: test.wegSekunden } : {});
+  // Testregeln dieser Probe – seit 24.11.2026 für alle Deutsch- und Englisch-Proben dieselben (probeRegel.REGEL_VERMERK, Wunsch der
+  // Lehrkraft: „mach bei den deutschproben und englichproben so dass die schüler nicht aus irgendwelchen gründen automatisch
+  // abgeben und mit 6 bewertet werden. vermerke kopierversuche deutlich und auch was kopiert wurde“): Nichts beendet die Probe
+  // oder gibt sie von selbst ab, keine automatische Note 6. Kopieren und Einfügen bleiben gesperrt – jeder Versuch wird mit
+  // Uhrzeit, Aufgabe und Text festgehalten; Verlassen wird gewarnt und gezählt. (Vorher: 1-Minuten-Regel und 2. Kopierversuch
+  // = Note 6 für Deutsch, wegSekunden an der Probe; Englisch 1. Kopierversuch = Note 6, Englisch 7 mit kopierenNurVermerk ohne.)
+  // Schon gespeicherte Abgaben mit Note 6 bleiben, bis die Lehrkraft sie aufhebt.
+  const REGEL_PROBE = probeRegel.REGEL_VERMERK;
+  const regelVon = () => REGEL_PROBE;
+  // Was die Seite von den Testregeln wissen muss – und ob die Probe ohne Zeitbegrenzung läuft (Englisch). Eine ältere, noch
+  // offene Seite liest nur wegSekunden und kopieren (0 = dafür keine Note 6), eine neue auch verlassen, ruheMinuten und vermerk.
+  const regelSeite = () => ({ wegSekunden: 0, kopieren: 0, verlassen: 0, ruheMinuten: 0, vermerk: true, ...(FREMD ? { ohneZeit: true } : {}) });
   // Schon geschrieben (auch die andere Variante derselben Probe)? Und: die Abgabe genau dieser Fassung, die das Kind
   // weiterbearbeiten darf (die Lehrkraft erlaubt es in der Verwaltung) – sonst null
   const schonAbgabe = (data, test, studentKey) => data.submissions.find((row) => gleicheProbe(row, test) && row.studentKey === studentKey);
@@ -426,15 +433,16 @@ function registerD7ProbenRoutes(app, opts) {
     if (FREMD) aus.timer = false;
     return aus;
   }
-  // Protokoll des Probenmodus säubern: nur Zeiten und Mengen, höchstens 100 Einträge je Art
+  // Protokoll des Probenmodus säubern: Zeiten und Mengen (Kopierversuche auch mit Text), höchstens 100 Einträge je Art
   const istZeit = (v) => typeof v === "string" && v.length <= 30 && !Number.isNaN(Date.parse(v));
   const ganz = (v, max) => Math.max(0, Math.min(max, Math.round(Number(v)) || 0));
   function protokollSauber(p) {
     const liste = (v) => (Array.isArray(v) ? v.slice(0, 100) : []);
     const aus = {
       wechsel: liste(p && p.wechsel).filter((w) => w && istZeit(w.von) && istZeit(w.bis)).map((w) => ({ art: ["fokus", "geschlossen"].includes(w.art) ? w.art : "verborgen", von: w.von, bis: w.bis, sekunden: ganz(w.sekunden, 86400) })),
-      einfuegen: liste(p && p.einfuegen).filter((e) => e && istZeit(e.zeit)).map((e) => ({ zeit: e.zeit, zeichen: ganz(e.zeichen, 1000000), woerter: ganz(e.woerter, 200000), erlaubt: e.erlaubt === true })),
-      kopieren: liste(p && p.kopieren).filter((e) => e && istZeit(e.zeit)).map((e) => ({ zeit: e.zeit, art: e.art === "cut" ? "cut" : "copy", zeichen: ganz(e.zeichen, 1000000) })),
+      // seit 24.11.2026 mit dem Text der Kopier- und Einfügeversuche (text, höchstens 300 Zeichen) und wo es war (feld)
+      einfuegen: liste(p && p.einfuegen).filter((e) => e && istZeit(e.zeit)).map(einfuegeEintrag),
+      kopieren: liste(p && p.kopieren).filter((e) => e && istZeit(e.zeit)).map(kopierEintrag),
       spruenge: liste(p && p.spruenge).filter((e) => e && istZeit(e.zeit)).map((e) => ({ zeit: e.zeit, woerter: ganz(e.woerter, 200000), sekunden: ganz(e.sekunden, 600), vorher: ganz(e.vorher, 200000), nachher: ganz(e.nachher, 200000) }))
     };
     return aus.wechsel.length || aus.einfuegen.length || aus.kopieren.length || aus.spruenge.length ? aus : undefined;
@@ -1087,7 +1095,12 @@ function registerD7ProbenRoutes(app, opts) {
     if (schonAbgabe(data, test, sitz.key) && !alt) return res.status(409).json({ ok: false, error: "already_submitted" });
     const student = { code: sitz.code, klasse: sitz.klasse, zug: sitz.zug, lrs: Boolean(sitz.lrs), firstName: "Code " + sitz.code, lastName: "", className: sitz.klasse, key: sitz.key };
     try {
-      const record = abgabeAnlegen(data, test, student, sitz.answers, { plan: sitz.plan, vonLehrkraft: true, alt });
+      // Was die Seite während der Probe gemeldet hat (Verlassen, Sekunden, Kopierversuche mit Text), kommt mit in die Abgabe
+      const gz = probeRegel.gezaehlt(REGEL_MODUL, test.id, sitz.key);
+      const regelStand = gz && Object.keys(gz).length ? { abbruch: null, automatisch: "", kopierversuche: Number(gz.kopieren) || 0, wegSekunden: Number(gz.wegSumme) || 0,
+        kopierLog: Array.isArray(gz.kopierLog) ? gz.kopierLog : [] } : null;
+      const record = abgabeAnlegen(data, test, student, sitz.answers, { plan: sitz.plan, vonLehrkraft: true, alt, verlassen: gz && gz.verlassen, regelStand });
+      probeRegel.vergessen(REGEL_MODUL, test.id, sitz.key);
       res.json({ ok: true, submission: fuerLehrkraft(record) });
     } catch (err) {
       console.error(FNAME + " Zwischenstand übernehmen:", err && err.message);
@@ -1249,8 +1262,10 @@ function registerD7ProbenRoutes(app, opts) {
     const quote = (v) => { const text = String(v ?? ""); return '"' + (/^[=+\-@\t\r]/.test(text) ? "'" : "") + text.replace(/"/g, '""') + '"'; };
     const zahl = (n) => String(n).replace(".", ",");
     const draussen = (r) => ((r.protokoll && r.protokoll.wechsel) || []).reduce((n, w) => n + (w.sekunden || 0), 0);
-    const csv = ["Probe;Variante;Klasse;Code;Punkte;Gesamt;Prozent;Note;Stand;Notenschutz;Verlassen;Sekunden ausserhalb;Einfuegeversuche;Abgabe;Freigegeben;Geoeffnet",
-      ...rows.map((r) => [r.testTitle, r.variante, r.className, r.code, zahl(r.score), zahl(r.total), r.percent, r.grade, STATUS_TEXT[r.status] || r.status, r.lrs ? "ja" : "nein", r.verlassen || 0, draussen(r), ((r.protokoll && r.protokoll.einfuegen) || []).length, r.submittedAt, r.freigegebenAm || "", r.geoeffnetAm || ""].map(quote).join(";"))].join("\r\n");
+    // Kopierversuche (seit 24.11.2026): Zahl und was kopiert oder eingefügt werden sollte
+    const kopiert = (r) => kopierTextListe(kopierversucheVon(r).liste);
+    const csv = ["Probe;Variante;Klasse;Code;Punkte;Gesamt;Prozent;Note;Stand;Notenschutz;Verlassen;Sekunden ausserhalb;Einfuegeversuche;Kopierversuche;Kopiert (Text);Abgabe;Freigegeben;Geoeffnet",
+      ...rows.map((r) => [r.testTitle, r.variante, r.className, r.code, zahl(r.score), zahl(r.total), r.percent, r.grade, STATUS_TEXT[r.status] || r.status, r.lrs ? "ja" : "nein", r.verlassen || 0, draussen(r), ((r.protokoll && r.protokoll.einfuegen) || []).length, kopierversucheVon(r).zahl, kopiert(r), r.submittedAt, r.freigegebenAm || "", r.geoeffnetAm || ""].map(quote).join(";"))].join("\r\n");
     res.type("text/csv; charset=utf-8").attachment((FACH ? FACH.name.toLowerCase() : "deutsch") + STUFE + "-proben.csv").send("﻿" + csv);
   });
 

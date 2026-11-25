@@ -11,11 +11,22 @@
  *   (zurueck / geoeffnet: wann die korrigierte Probe an das Kind zurückgegeben und von ihm geöffnet wurde – proben-rueckgabe.js;
  *    sichtbarBis / vorbei: 7 Tage nach der Rückgabe verschwindet sie beim Kind von selbst)
  *   (lrs: mit Notenschutz LRS gewertet; verlassen: so oft hat das Kind die Probe verlassen)
+ *   (kopierversuche: Zahl der Kopier- und Einfügeversuche; kopiert: [{ zeit, art, text, feld, erlaubt? }] – was das Kind kopieren
+ *    oder einfügen wollte, seit 24.11.2026 mit dem Text; höchstens 30 Einträge)
  *   (weiter: { erlaubtAm, seite } – das Kind darf weiterbearbeiten; fassungen, vorher: so oft wurde weiterbearbeitet, die
  *    Fassung davor – probe-weiter.js)
  */
 const crypto = require("crypto");
 const Weiter = require("./probe-weiter");
+const { kopierversucheVon } = require("./probe-kind");
+
+// Kopierversuche einer Abgabe für die Notenübersicht (nur wenn es welche gab)
+function kopierAngabe(r) {
+  const kv = kopierversucheVon(r);
+  if (!kv.zahl && !kv.liste.length) return {};
+  return { kopierversuche: kv.zahl, kopiert: kv.liste.slice(-30).map((e) => ({ zeit: e.zeit, art: e.art, zeichen: e.zeichen || 0, ...(e.text ? { text: e.text } : {}),
+    ...(e.feld ? { feld: e.feld } : {}), ...(e.erlaubt ? { erlaubt: true } : {}) })) };
+}
 
 function registerProbenNotenRoutes(app, options) {
   const teacherPassword = String(options.teacherPassword || "");
@@ -61,6 +72,8 @@ function registerProbenNotenRoutes(app, options) {
               kopierversuche: r.abbruch.kopierversuche || 0, verlassen: r.abbruch.verlassen || 0, aufgehoben: Boolean(r.abbruch.aufgehoben) } } : {}),
             ...(r.automatisch ? { automatisch: r.automatisch } : {}),
             ...(Number(r.wegSekunden) > 0 ? { wegSekunden: Number(r.wegSekunden) } : {}),
+            // Kopierversuche (24.11.2026: „vermerke kopierversuche deutlich und auch was kopiert wurde“)
+            ...kopierAngabe(r),
             // Weiterbearbeiten (probe-weiter.js): weiter = { erlaubtAm, seite } solange erlaubt; fassungen/vorher nach dem neuen Abgeben
             ...Weiter.anzeige(r),
             zurueck: zurueck ? zurueck.freigegebenAm || "" : "", geoeffnet: zurueck ? zurueck.geoeffnetAm || "" : "",

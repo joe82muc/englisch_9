@@ -17,7 +17,7 @@
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
-const { probeKindPruefer, probeOffen, verlassenZahl, protokollSauber } = require("./probe-kind");
+const { probeKindPruefer, probeOffen, verlassenZahl, protokollSauber, kopierLogMischen, protokollMitLog, kopierversucheVon, kopierTextListe } = require("./probe-kind");
 const Weiter = require("./probe-weiter");
 const { verwandt } = require("./wortformen");
 
@@ -533,8 +533,14 @@ function createStore(dataDir) {
    Verlassen gibt keine Note 6 mehr (weder 5× noch insgesamt länger als 1 Minute) – jede Rückkehr bringt weiter eine
    Warnung, Verlassen und Sekunden stehen bei der Abgabe. Schon der erste Versuch zu kopieren oder einzufügen beendet den
    Test: Note 6, ohne Vorwarnung. verlassen 0 bzw. wegSekunden 0 heißt: dafür keine Note 6.
+   Seit 24.11.2026 (Wunsch der Lehrkraft: „mach bei den deutschproben und englichproben so dass die schüler nicht aus
+   irgendwelchen gründen automatisch abgeben und mit 6 bewertet werden. vermerke kopierversuche deutlich und auch was kopiert
+   wurde“): keine automatische Note 6 mehr (kopieren 0), kein automatisches Abgeben (ruheMinuten 0 – weder die Seite nach
+   5 Minuten Ruhe noch der Server mit automatischAbgeben). Kopieren und Einfügen bleiben gesperrt, jeder Versuch bringt eine
+   Warnung und wird mit Uhrzeit, Wort und Text festgehalten (vermerk); die Lehrkraft sieht es bei der Abgabe. Nur das Kind
+   gibt ab. Schon gespeicherte Abgaben mit Note 6 bleiben, bis die Lehrkraft sie aufhebt.
    ------------------------------------------------------------------ */
-const TEST_REGEL = { verlassen: 0, kopieren: 1, wegSekunden: 0, ruheMinuten: 5 };
+const TEST_REGEL = { verlassen: 0, kopieren: 0, wegSekunden: 0, ruheMinuten: 0, vermerk: true };
 const ABBRUCH_TEXT = {
   verlassen: (a) => `Test beendet: Die Testseite wurde ${a.verlassen}-mal verlassen (nach 4 Warnungen). Deshalb Note 6.`,
   kopieren: (a) => (a.kopierversuche > 1 ? "Test beendet: zweiter Versuch zu kopieren oder einzufügen (nach einer Warnung). Deshalb Note 6."
@@ -805,6 +811,9 @@ function registerVokabeltestRoutes(app, opts) {
       testDate: clean(b.testDate).slice(0, 10) || vorher.testDate || "",
       kind: { code: kind.code, klasse: kind.klasse, zug: kind.zug, lrs: kind.lrs, firstName: kind.firstName, lastName: kind.lastName, className: kind.className, key: kind.key }
     };
+    // Kopier- und Einfügeversuche mit Text (seit 24.11.2026): was schon da ist, bleibt
+    const log = kopierLogMischen(vorher.kopierLog, b.kopierLog);
+    if (log.length) stand.kopierLog = log;
     for (const k of Object.keys(stand)) if (stand[k] === undefined) delete stand[k];
     db.vorfaelle[vorfallKey(testId, kind.key)] = stand;
     store.saveVorfaelle(db);
@@ -832,7 +841,8 @@ function registerVokabeltestRoutes(app, opts) {
     const kopierversuche = Math.max(anzahl(angaben.kopierversuche), anzahl(gezaehlt.kopieren));
     const wegSumme = Math.max(anzahl(angaben.wegSumme), anzahl(gezaehlt.wegSumme), anzahl(angaben.abbruch && angaben.abbruch.sekunden));
     // Übergang (21.10.2026): Seiten ohne regelKopieren (ältere, noch offene Seite; Abgabe durch den Server) – erst beim 2. Versuch
-    const kopierGrenze = Number.isInteger(angaben.regelKopieren) ? TEST_REGEL.kopieren : Math.max(2, TEST_REGEL.kopieren);
+    // Seit 24.11.2026 (kopieren 0): gar keine Grenze – auch nicht für eine ältere, noch offene Seite
+    const kopierGrenze = !TEST_REGEL.kopieren ? 0 : Number.isInteger(angaben.regelKopieren) ? TEST_REGEL.kopieren : Math.max(2, TEST_REGEL.kopieren);
     const grund = angaben.regel === true ? abbruchGrund(angaben.abbruch, verlassen, kopierversuche, wegSumme, angaben.automatisch, kopierGrenze) : "";
     const submittedAt = new Date().toISOString();
     const sekunden = grund === "weg" ? wegSumme : 0;
@@ -845,7 +855,9 @@ function registerVokabeltestRoutes(app, opts) {
       testId,
       testTitle: test.title,
       unit: test.unit,
-      code, zug: kind.zug, lrs: kind.lrs, verlassen, protokoll: protokollSauber(angaben.protokoll),
+      // Kopierversuche mit Text, die die Seite schon während des Tests gemeldet hat (/vorfall), kommen mit ins Protokoll
+      code, zug: kind.zug, lrs: kind.lrs, verlassen,
+      protokoll: Array.isArray(gezaehlt.kopierLog) && gezaehlt.kopierLog.length ? protokollMitLog(angaben.protokoll, gezaehlt.kopierLog) : protokollSauber(angaben.protokoll),
       ...(angaben.regel === true ? { kopierversuche, wegSekunden: wegSumme } : {}),
       ...(abbruch ? { abbruch, kommentar: abbruch.text } : {}),
       ...(automatisch ? { automatisch } : {}),
@@ -883,7 +895,7 @@ function registerVokabeltestRoutes(app, opts) {
   const WEG_MS = (TEST_REGEL.ruheMinuten || 5) * 60 * 1000, STILL_MS = 30 * 60 * 1000;
   let automatischLaeuft = false;
   async function automatischAbgeben(jetzt = Date.now()) {
-    if (automatischLaeuft) return 0;
+    if (automatischLaeuft || !TEST_REGEL.ruheMinuten) return 0;
     automatischLaeuft = true;
     let n = 0;
     try {
@@ -912,8 +924,11 @@ function registerVokabeltestRoutes(app, opts) {
     } finally { automatischLaeuft = false; }
     return n;
   }
-  const automatischTakt = setInterval(() => { automatischAbgeben().catch(() => {}); }, opts.automatischTaktMs || 30000);
-  if (automatischTakt.unref) automatischTakt.unref();
+  // Seit 24.11.2026 (ruheMinuten 0): Der Server gibt nichts mehr von selbst ab – nur das Kind gibt ab
+  if (TEST_REGEL.ruheMinuten) {
+    const automatischTakt = setInterval(() => { automatischAbgeben().catch(() => {}); }, opts.automatischTaktMs || 30000);
+    if (automatischTakt.unref) automatischTakt.unref();
+  }
 
   /* ---------- Schueler: Abgabe ---------- */
   app.post("/api/vokabeltest/submit", async (req, res) => {
@@ -1258,12 +1273,14 @@ function registerVokabeltestRoutes(app, opts) {
     if (testId) rows = rows.filter((r) => r.testId === testId);
 
     const esc = (v) => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
-    const header = ["Datum", "Test", "Klasse", "Nachname", "Vorname", "Punkte", "Von", "Prozent", "Note", "Abgabe"];
+    // Kopierversuche (seit 24.11.2026): Zahl und was kopiert oder eingefügt werden sollte
+    const header = ["Datum", "Test", "Klasse", "Nachname", "Vorname", "Punkte", "Von", "Prozent", "Note", "Abgabe", "Kopierversuche", "Kopiert (Text)"];
     const lines = [header.map(esc).join(";")];
     rows.forEach((r) => {
+      const kv = kopierversucheVon(r);
       lines.push([
         r.testDate, r.testTitle, r.className, r.lastName, r.firstName,
-        r.score, r.total, r.percent, r.grade, r.submittedAt
+        r.score, r.total, r.percent, r.grade, r.submittedAt, kv.zahl, kopierTextListe(kv.liste)
       ].map(esc).join(";"));
     });
 

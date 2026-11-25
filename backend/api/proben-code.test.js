@@ -107,7 +107,8 @@ test("Notenschlüssel nach Zug des Kindes: M 50 % = Note 4, R 50 % = Note 3", as
 });
 
 test("LRS: Rechtschreibfehler zählen nicht, Verlassen wird gezählt", async () => {
-  // Protokoll des Probenmodus (js/probe-schutz.js): Wechsel mit Uhrzeit und Dauer, Einfügen, Kopieren – nur Zahlen
+  // Protokoll des Probenmodus (js/probe-schutz.js): Wechsel mit Uhrzeit und Dauer, Einfügen, Kopieren – seit 24.11.2026 (Deutsch und
+  // Englisch) bei Kopier- und Einfügeversuchen auch mit dem Text
   const protokoll = {
     wechsel: [{ art: "verborgen", von: "2026-10-06T08:10:00.000Z", bis: "2026-10-06T08:10:42.000Z", sekunden: 42 }, { art: "irgendwas", von: "kein Datum", bis: "x", sekunden: 5 },
       { art: "fokus", von: "2026-10-06T08:20:00.000Z", bis: "2026-10-06T08:20:07.000Z", sekunden: 7.4 }],
@@ -124,10 +125,9 @@ test("LRS: Rechtschreibfehler zählen nicht, Verlassen wird gezählt", async () 
   assert.equal(rec.verlassen, 3);
   assert.deepEqual(rec.protokoll, {
     wechsel: [{ art: "verborgen", von: "2026-10-06T08:10:00.000Z", bis: "2026-10-06T08:10:42.000Z", sekunden: 42 }, { art: "fokus", von: "2026-10-06T08:20:00.000Z", bis: "2026-10-06T08:20:07.000Z", sekunden: 7 }],
-    einfuegen: [{ zeit: "2026-10-06T08:12:00.000Z", zeichen: 250, woerter: 40, erlaubt: false }],
+    einfuegen: [{ zeit: "2026-10-06T08:12:00.000Z", zeichen: 250, woerter: 40, erlaubt: false, text: "heimlich eingefügter Text" }],
     kopieren: [{ zeit: "2026-10-06T08:13:00.000Z", art: "cut", zeichen: 12 }], spruenge: []
-  }, "Protokoll bereinigt gespeichert: ungültige Einträge und Fremdes fallen weg");
-  assert.ok(!JSON.stringify(rec).includes("heimlich"), "eingefügter Text wird nie gespeichert");
+  }, "Protokoll bereinigt gespeichert: ungültige Einträge und Fremdes fallen weg, der Text des Einfügeversuchs bleibt (seit 24.11.2026)");
   assert.ok(!("protokoll" in gespeichert.find((s) => s.code === "556")), "ohne Ereignisse wird kein Protokoll gespeichert");
   // die Lehrkraft bekommt es mit den Ergebnissen
   const ergebnisse = await post("/api/vokabeltest/results", { password: "2", testId: "e7m-u1-a" });
@@ -186,4 +186,11 @@ test("Notenübersicht je Klasse, folgt dem Umbenennen der Klasse", async () => {
   const c = await post("/api/proben/noten", { password: "2", klasse: "7cM" });
   assert.equal(c.data.noten.length, 2);
   assert.equal((await post("/api/proben/noten", { password: "2", klasse: "7aM" })).data.noten.length, 0);
+  // Kopierversuche (seit 24.11.2026): Zahl und Liste mit Text für die Verwaltung; ohne Versuche keine Angabe
+  const d = (await post("/api/proben/noten", { password: "2", klasse: "7dM" })).data.noten;
+  const n555 = d.find((n) => n.code === "555"), n556 = d.find((n) => n.code === "556");
+  assert.equal(n555.kopierversuche, 2);
+  assert.deepEqual(n555.kopiert.map((e) => [e.art, e.text || ""]), [["paste", "heimlich eingefügter Text"], ["cut", ""]]);
+  assert.equal(n556.kopierversuche, undefined);
+  assert.equal(n556.kopiert, undefined);
 });

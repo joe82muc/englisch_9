@@ -9,6 +9,7 @@ const os = require("os");
 const path = require("path");
 const express = require("express");
 const { registerD7ProbenRoutes, vorbereiten } = require("./d7-proben");
+const { registerProbeRegel } = require("./probe-regel");
 
 const PW = "Nur-ein-Test-4711";
 const KINDER = { 801: { klasse: "8aM" }, 802: { klasse: "8aM", lrs: true }, 803: { klasse: "8aM" }, 811: { klasse: "8b" }, 701: { klasse: "7aM" } };
@@ -49,6 +50,7 @@ async function mitServer(lauf, extra = {}) {
   const dataDir = extra.dataDir || fs.mkdtempSync(path.join(os.tmpdir(), "d8-proben-"));
   const app = express();
   app.use(express.json());
+  registerProbeRegel(app, { dataDir, kindZumCode, teacherPassword: PW });
   const modul = registerD7ProbenRoutes(app, { dataDir, prefix: "/api/d8/proben", datei: "d8-proben.json", stufe: 8, sitzung: true, marken: true, teacherPassword: PW, kindZumCode,
     tests: PROBEN(), askAnthropic: extra.ki === undefined ? ki() : extra.ki, kiPauseMs: 40, nachholenMs: 0, ...extra.opts });
   const server = await new Promise((resolve) => { const s = app.listen(0, () => resolve(s)); });
@@ -57,12 +59,14 @@ async function mitServer(lauf, extra = {}) {
     .then(async (r) => ({ status: r.status, data: await r.json().catch(() => null) }));
   const get = (route) => fetch(base + "/api/d8/proben/" + route).then((r) => r.json());
   const lehrer = (route, body) => post("teacher/" + route, { password: PW, ...body });
+  // Testregeln: die Seite meldet ihre Zahlen und Kopierversuche (js/probe-schutz.js, api + modul)
+  const vorfall = (body) => fetch(base + "/api/probe-regel/vorfall", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ modul: "d8proben", ...body }) }).then((r) => r.status);
   const abgaben = async (testId) => (await lehrer("results", { testId })).data.submissions;
   const fertig = async (testId, n = 1) => { for (let i = 0; i < 600; i++) { const r = await abgaben(testId); if (r.length >= n && r.every((x) => x.status !== "eingegangen")) return r; await warte(25); } throw new Error("KI wurde nicht fertig"); };
   const sitzDatei = path.join(dataDir, "d8-proben-sitzungen.json");
   try {
     for (const id of ["d8-p9-m-a", "d8-p9-r-a"]) assert.equal((await lehrer("unlock", { testId: id, open: true })).status, 200);
-    await lauf({ post, get, lehrer, abgaben, fertig, modul, dataDir, sitzDatei, datei: path.join(dataDir, "d8-proben.json") });
+    await lauf({ post, get, lehrer, vorfall, abgaben, fertig, modul, dataDir, sitzDatei, datei: path.join(dataDir, "d8-proben.json") });
   } finally {
     await new Promise((resolve) => server.close(resolve));
     if (!extra.dataDir) fs.rmSync(dataDir, { recursive: true, force: true });
@@ -197,10 +201,13 @@ test("Einstellungen des Probenmodus je Probe: Die Lehrkraft schaltet einzeln, di
 });
 
 test("Lehrkraft: laufende Bearbeitungen sehen, Zeit für ein Kind verlängern, Zwischenstand als Abgabe übernehmen", async () => {
-  await mitServer(async ({ post, lehrer, fertig }) => {
+  await mitServer(async ({ post, lehrer, vorfall, fertig }) => {
     await post("start", { testId: "d8-p9-m-a", code: "801" });
     await post("start", { testId: "d8-p9-m-a", code: "803" });
     await post("zwischenstand", { testId: "d8-p9-m-a", code: "803", answers: [0, "Bewegung hilft.", AUFSATZ], plan: { 3: { these: "erlauben" } } });
+    // Während der Probe gemeldet (seit 24.11.2026): ein Einfügeversuch mit Text, 2× verlassen, 45 Sekunden weg
+    assert.equal(await vorfall({ testId: "d8-p9-m-a", code: "803", verlassen: 2, kopieren: 1, wegSumme: 45,
+      kopierLog: [{ zeit: "2026-11-24T09:30:00.000Z", art: "paste", zeichen: 30, woerter: 5, text: "Sport ist gesund, weil er hilft.", feld: "Aufgabe 3" }] }), 200);
     const l = (await lehrer("sitzungen", { nr: 9 })).data;
     assert.deepEqual(l.sitzungen.map((s) => s.code), ["801", "803"]);
     assert.ok(l.sitzungen[1].woerter > 40 && l.sitzungen[1].gespeichertAm && !l.sitzungen[0].gespeichertAm);
@@ -218,6 +225,9 @@ test("Lehrkraft: laufende Bearbeitungen sehen, Zeit für ein Kind verlängern, Z
     const rows = await fertig("d8-p9-m-a");
     assert.equal(rows.length, 1);
     assert.equal(rows[0].code, "803"); assert.equal(rows[0].details[2].given, AUFSATZ); assert.deepEqual(rows[0].details[2].plan, { these: "erlauben" });
+    // was die Seite gemeldet hatte, steht bei der übernommenen Abgabe – ohne Note 6
+    assert.equal(rows[0].kopierversuche, 1); assert.equal(rows[0].verlassen, 2); assert.equal(rows[0].wegSekunden, 45);
+    assert.equal(rows[0].protokoll.einfuegen[0].text, "Sport ist gesund, weil er hilft."); assert.equal(rows[0].abbruch, undefined);
     assert.equal((await lehrer("sitzung-abgeben", { nr: 9, code: "803" })).status, 404, "die Sitzung ist weg");
     assert.equal((await post("start", { testId: "d8-p9-m-a", code: "803" })).status, 409, "schon abgegeben");
   });

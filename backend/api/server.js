@@ -540,6 +540,7 @@ const e7Proben = registerD7ProbenRoutes(app, {
   ausbessern: true,
   lrsFelder: true,
   // „reinkopieren ist verboten und wird protokolliert“: Einfügen bleibt gesperrt, jeder Versuch wird festgehalten, keine Note 6
+  // (seit 24.11.2026 für alle Deutsch- und Englisch-Proben, probe-regel.js REGEL_VERMERK)
   kopierenNurVermerk: true,
   // „die ki soll mit einheitlicher temperatur die probe auswerten“ (14.11.2026): jede Bewertung mit Temperatur 0
   temperatur: 0,
@@ -766,7 +767,7 @@ app.get("/api/health", (_req, res) => {
   res.json({
     ok: true,
     service: "englisch_9",
-    version: "2026-11-25-nt9-kernenergie-castor",
+    version: "2026-11-25-deutsch-englisch-ohne-note6",
     // Ohne eigenes Passwort bei Render gälte das Ersatz-Passwort aus dem Quelltext – dann wären alle Lehrerseiten offen
     lehrerPasswortGesetzt: Boolean(process.env.TEACHER_PASSWORD),
     // Probenarten, die die Verwaltung als Vorschau zeigen kann (/api/proben/vorschau)

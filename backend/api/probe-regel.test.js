@@ -2,7 +2,8 @@
 
 // Testregeln aller Proben (17.10.2026): länger als 1 Minute weg oder 2. Kopierversuch = Probe beendet, Note 6;
 // Zählung beim Server (/api/probe-regel/vorfall), Aufheben durch die Lehrkraft (/api/probe-regel/aufheben).
-// Geprüft mit dem NT-7-Modul (nt7.js, gilt ebenso für NT 8 und Informatik 7/8/9).
+// Geprüft mit dem NT-7-Modul (nt7.js, gilt ebenso für NT 8 und Informatik 7/8/9) – dort bleibt die Note 6.
+// Deutsch und Englisch seit 24.11.2026: REGEL_VERMERK – nichts gibt Note 6, Kopierversuche werden mit Text vermerkt.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
@@ -10,7 +11,7 @@ const path = require("node:path");
 const test = require("node:test");
 const express = require("express");
 const { registerNt7Routes } = require("./nt7");
-const { registerProbeRegel, abbruchAusAbgabe, REGEL } = require("./probe-regel");
+const { registerProbeRegel, abbruchAusAbgabe, ausAbgabe, REGEL, REGEL_VERMERK, nurVermerk } = require("./probe-regel");
 
 const TESTS = {
   "nt7-x-m": { id: "nt7-x-m", title: "Probe X", scope: "Test", minutes: 10, zug: "M", thema: "luft", items: [
@@ -60,6 +61,19 @@ test("Regeln: 1 Minute, 2. Kopierversuch, keine Höchstzahl für Wechsel", () =>
   const frei = { ...REGEL, wegSekunden: 0, kopieren: 0 };
   assert.equal(abbruchAusAbgabe({ regel: true, kopierversuche: 9, wegSumme: 500 }, { kopieren: 9 }, frei), null);
   assert.equal(abbruchAusAbgabe({ regel: true, kopierversuche: 2, abbruch: { grund: "kopieren", kopieren: 2 } }, {}, frei), null, "auch wenn eine ältere Seite „kopieren“ meldet");
+});
+
+test("Deutsch und Englisch (REGEL_VERMERK, 24.11.2026): kein Grund beendet die Probe, auch nicht, wenn eine ältere Seite einen meldet", () => {
+  assert.deepEqual(REGEL_VERMERK, { verlassen: 0, kopieren: 0, wegSekunden: 0, ruheMinuten: 0, vermerk: true });
+  assert.equal(nurVermerk(REGEL_VERMERK), true);
+  assert.equal(nurVermerk(REGEL), false, "NT und Informatik behalten die Note-6-Regel");
+  for (const angabe of [{ grund: "kopieren", kopieren: 1 }, { grund: "weg", sekunden: 500 }, { grund: "verlassen", verlassen: 9 }]) {
+    assert.equal(abbruchAusAbgabe({ regel: true, kopierversuche: 9, wegSumme: 900, verlassen: 20, abbruch: angabe, regelKopieren: 1 }, { kopieren: 9, wegSumme: 900, verlassen: 20 }, REGEL_VERMERK), null, angabe.grund);
+  }
+  const stand = ausAbgabe({ regel: true, kopierversuche: 4, wegSumme: 200, abbruch: { grund: "kopieren" } }, "nt7", "nt7-x-m", "code|799", REGEL_VERMERK);
+  assert.equal(stand.abbruch, null);
+  assert.equal(stand.kopierversuche, 4);
+  assert.equal(stand.wegSekunden, 200);
 });
 
 test("Zählung beim Server: höchster Stand, nur mit gültigem Code und bekanntem Modul", async () => {
@@ -126,4 +140,18 @@ test("Alte Seite ohne Regel: keine Note 6; Abgabe gelöscht: Zählung von vorn",
   assert.equal((await post("/api/nt7/teacher/delete", { password: "pw", submissionId: r5.id })).status, 200);
   const v = await post("/api/probe-regel/vorfall", { modul: "nt7", testId: "nt7-x-m", code: "705" });
   assert.deepEqual([v.data.verlassen, v.data.kopieren], [0, 0]);
+});
+
+test("Kopierprotokoll mit Text (/vorfall, kopierLog): bleibt beim Server, ergänzt sich und steht nach der Abgabe im Protokoll – NT behält dabei Note 6", async () => {
+  const t1 = "2026-11-24T10:14:00.000Z", t2 = "2026-11-24T10:20:00.000Z";
+  await post("/api/probe-regel/vorfall", { modul: "nt7", testId: "nt7-x-m", code: "706", kopieren: 1, kopierLog: [{ zeit: t1, art: "copy", zeichen: 5, text: "Holz!", feld: "Aufgabe 1" }] });
+  await post("/api/probe-regel/vorfall", { modul: "nt7", testId: "nt7-x-m", code: "706", kopieren: 2, kopierLog: [{ zeit: t1, art: "copy", zeichen: 5, text: "Holz!", feld: "Aufgabe 1" }, { zeit: t2, art: "paste", zeichen: 4, text: "Sand", feld: "Aufgabe 2" }] });
+  const db = JSON.parse(fs.readFileSync(path.join(dataDir, "probe_regel.json"), "utf8"));
+  assert.equal(db.eintraege["nt7|nt7-x-m|code|706"].kopierLog.length, 2, "derselbe Versuch steht nur einmal da");
+  await post("/api/nt7/submit", { testId: "nt7-x-m", code: "706", answers: [0, 1], regel: true, kopierversuche: 2, abbruch: { grund: "kopieren" } });
+  const rec = await abgabe("706");
+  assert.equal(rec.grade, 6, "NT: 2. Kopierversuch bleibt Note 6");
+  assert.equal(rec.protokoll.kopieren[0].text, "Holz!");
+  assert.equal(rec.protokoll.einfuegen[0].text, "Sand");
+  assert.equal(rec.protokoll.einfuegen[0].feld, "Aufgabe 2");
 });
