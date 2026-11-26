@@ -597,6 +597,14 @@ bloecke.push(kunststoffProbe2("M"), kunststoffProbe2("R"));
 const { kunststoffProbe3 } = require("./nt9-kunststoffe3");
 bloecke.push(kunststoffProbe3());
 
+/* ================= Proben Nervensystem und Kommunikationstechnik (seit 25.11.2026) =================
+ * Zu den neuen Modulen N1 bis N6 und T1 bis T4 (9M/NT_9/App14_Materie, in 9M und 9R gleich): je eine Probe über alle
+ * Module des Bereichs, Animationen aus den Modulen, offene Fragen, 45 Minuten, übliche Testregeln. Gleiche Aufgaben
+ * für 9M (M-Schlüssel) und 9R (R-Schlüssel) – siehe nt9-nervensystem.js und nt9-kommunikationstechnik.js. */
+const { nervensystemProbe } = require("./nt9-nervensystem");
+const { kommunikationstechnikProbe } = require("./nt9-kommunikationstechnik");
+bloecke.push(nervensystemProbe("M"), nervensystemProbe("R"), kommunikationstechnikProbe("M"), kommunikationstechnikProbe("R"));
+
 // Antwortreihenfolge fest mischen (die richtige Antwort steht oben immer zuerst), siehe proben-mischen.js
 const { mischeAlle } = require("./proben-mischen");
 const alle = { [probeM.id]: probeM, [probeR.id]: probeR };
