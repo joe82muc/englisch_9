@@ -258,6 +258,89 @@ const PROBEN = {
         ["a) Zweck: Pakete in ein anderes Netz schicken (Ausgang aus dem eigenen Netz)", "b) die Adresse des Routers („im eigenen Netz“ muss nicht dabeistehen; „im anderen Netz“ ist falsch)"],
         ["anderes netz|andere netz|anderen netz|zweite netz|zweiten netz|ausgang|hinaus|raus|aus dem netz|aus seinem netz|außerhalb|fremde", "router"])
     ]
+  },
+
+  /* ================= Probe 4: Vektorgrafik mit Inkscape (Modul 4, seit 26.11.2026) =================
+     Stoff der Einheiten V1 bis V4 (raster-vektor, inkscape-start, objekte, logo). Beispiele, Namen und Maße
+     kommen in keiner Einheit vor (gegengelesen und überarbeitet am 26.11.2026). Bilder: p4-zoom.svg,
+     p4-rechtecke.svg, p4-kreis.svg (eigene Zeichnungen), p4-leiste.png (eigene Aufnahme aus Inkscape 1.4.3,
+     Rechteck 60 × 25 mm), p4-werkzeuge-r.png / -m.png (Werkzeug-Symbole aus Inkscape 1.4.3, nummeriert). */
+  "inf7-p4-r": {
+    id: "inf7-p4-r", zug: "R", thema: "inkscape", minutes: 20,
+    title: "Probe 4 (7R): Vektorgrafik mit Inkscape",
+    scope: "Raster- und Vektorgrafik, Dateiformate, Objekt – Attribut – Attributwert, Werkzeuge und Arbeitsschritte in Inkscape, Anordnen und Gruppieren, Rechte bei Logos",
+    items: [
+      c("Beide Bilder zeigen denselben Ausschnitt, gleich stark vergrößert. Welches Bild ist eine Vektorgrafik?",
+        ["Bild B – der Rand bleibt glatt.", "Bild A – man sieht die Pixel.", "Beide – sie zeigen dasselbe.", "Keines – das geht nur bei Fotos."], 0,
+        { image: "assets/proben/p4-zoom.svg", imageAlt: "Zwei stark vergrößerte Ausschnitte desselben orangen Kreises. Bild A: Der Rand besteht aus Treppenstufen aus kleinen Quadraten. Bild B: Der Rand ist eine glatte Linie." }),
+      c("Lars vergrößert ein Foto sehr stark. Danach wirkt es treppig. Woran liegt das?",
+        ["Seine Pixel werden einfach größer.", "Der Computer zeichnet alles neu.", "Es hat zu wenige Farben.", "Seine Kontur ist zu dick."], 0),
+      m("Ordne jedem Dateiformat die passende Beschreibung zu.",
+        [["SVG", "Vektorgrafik – so speichert Inkscape seine Bilder"], ["JPG", "Rastergrafik – oft für Fotos"], ["PNG", "Rastergrafik – Hintergrund kann durchsichtig sein"]]),
+      m("In der Beschreibung einer Vektorgrafik steht: „Kreis2 hat den Radius 12 mm.“ Ordne jedem Teil den Fachbegriff zu: Objekt, Attribut oder Attributwert.",
+        [["Radius", "Attribut"], ["Kreis2", "Objekt"], ["12 mm", "Attributwert"]]),
+      c("Welches Rechteck passt zu dieser Objektkarte?\nRechteck4: Breite = 60 mm, Höhe = 30 mm, Füllfarbe = grün",
+        ["Rechteck B", "Rechteck A", "Rechteck C", "Rechteck D"], 0,
+        { image: "assets/proben/p4-rechtecke.svg", imageAlt: "Vier Rechtecke auf Kästchenpapier, 1 Kästchen = 10 mm. A: grün, 3 Kästchen breit und 6 Kästchen hoch. B: grün, 6 Kästchen breit und 3 Kästchen hoch. C: lila, 6 Kästchen breit und 3 Kästchen hoch. D: grün, 6 Kästchen breit und 6 Kästchen hoch." }),
+      m("Das Bild zeigt vier Werkzeug-Symbole aus Inkscape. Mit welchem Symbol machst du was?",
+        [["Symbol 1", "den Namen der Klasse in die Grafik setzen"], ["Symbol 2", "ein fertiges Objekt anklicken und verschieben"], ["Symbol 3", "eine runde Sonne zeichnen"], ["Symbol 4", "eine Fläche mit vier Ecken aufziehen"]],
+        { image: "assets/proben/p4-werkzeuge-r.png", imageAlt: "Vier Werkzeug-Symbole aus Inkscape. Symbol 1: ein großes A mit grünem Strich. Symbol 2: ein Mauspfeil. Symbol 3: ein rosa Kreis. Symbol 4: ein rosa Quadrat." }),
+      c("Du zeichnest mit dem Kreis-Werkzeug. Wie wird die Form ein genauer Kreis und keine Ellipse?",
+        ["Beim Ziehen die Taste Strg gedrückt halten.", "Beim Ziehen die Taste Esc gedrückt halten.", "Nach dem Zeichnen die Tasten Strg + S drücken.", "Vor dem Zeichnen die Tasten Strg + D drücken."], 0),
+      c("Das Bild zeigt die Leiste des Rechteck-Werkzeugs. Was stimmt für das gewählte Rechteck?",
+        ["Es ist 60 mm breit und 25 mm hoch.", "Es ist 25 mm breit und 60 mm hoch.", "Es ist 60 mm breit und 60 mm hoch.", "Es ist um 25 Grad gedreht worden."], 0,
+        { image: "assets/proben/p4-leiste.png", imageAlt: "Ausschnitt aus Inkscape: Leiste „Ändern: B: 60,000 H: 25,000 Rx: 0,000 Ry: 0,000 mm“, darunter ein gewähltes dunkelblaues Rechteck." }),
+      o("Du willst ein rotes Rechteck zeichnen und als neue Datei speichern. Bringe die Schritte in die richtige Reihenfolge.",
+        ["Das Rechteck-Werkzeug anklicken", "Auf der Seite ein Rechteck aufziehen", "Das neue Rechteck ist ausgewählt: unten in der Palette auf Rot klicken", "Datei → Speichern unter… wählen, einen Namen eintippen und „Speichern“ klicken"]),
+      c("Lukas zeichnet einen Schneemann aus drei weißen Kreisen. Danach zeichnet er ein großes blaues Rechteck als Himmel. Jetzt ist der Schneemann nicht mehr zu sehen. Was hilft?",
+        ["Den Himmel nach ganz unten absenken (Taste Ende).", "Den Himmel nach ganz oben anheben (Taste Pos1).", "Den Himmel wählen und mit Strg + G gruppieren.", "Die ganze Datei noch einmal als PNG exportieren."], 0),
+      c("Warum gruppiert man Objekte, die zusammengehören (Strg + G)?",
+        ["Damit die Teile beim Verschieben zusammenbleiben.", "Damit alle Teile dieselbe Füllfarbe bekommen.", "Damit Inkscape die Datei als PNG speichert.", "Damit die Teile durchsichtig werden."], 0),
+      c("Die Fußball-AG braucht ein Zeichen für ihr Plakat. Was ist erlaubt?",
+        ["Aus Kreis, Fünfecken und Text ein eigenes Zeichen bauen.", "Das Zeichen eines bekannten Fußballvereins abzeichnen.", "Ein frei lizenziertes Bild nehmen, ohne den Urheber zu nennen.", "Ein fremdes Vereinszeichen nehmen und nur umfärben."], 0),
+      t("Der Schulverein braucht ein Symbol für kleine Sticker (3 cm) und für ein großes Banner (3 m). a) Als welche Art von Grafik zeichnest du es? Begründe. b) Nenne eine Regel für ein gutes Symbol. Stichworte genügen.",
+        "a) Als Vektorgrafik, denn sie bleibt beim Vergrößern scharf und wird nicht pixelig. b) Einfache Formen und wenige Farben, damit man es auch klein gut erkennt.",
+        ["a) Vektorgrafik (oder SVG)", "a) Begründung: bleibt beim Vergrößern scharf, wird nicht pixelig, wird neu gezeichnet (nicht: „hat mehr Pixel“)", "b) eine passende Regel (z. B. einfache Formen, wenige Farben, auch klein gut erkennbar, passt zum Zweck, eigene Idee)"],
+        ["vektor|svg", "scharf|glatt|treppig|pixelig|neu gez|zeichnet|rechn|beliebig", "einfach|wenig|erkenn|klar|zweck|versteh|große form|unterschied|eigene"])
+    ]
+  },
+  "inf7-p4-m": {
+    id: "inf7-p4-m", zug: "M", thema: "inkscape", minutes: 20,
+    title: "Probe 4 (7M): Vektorgrafik mit Inkscape",
+    scope: "Raster- und Vektorgrafik erklären, Dateiformate, Objekt – Attribut – Attributwert, Werkzeuge und Arbeitsschritte in Inkscape, Anordnen, Exportieren, Rechte bei Logos, Fehler finden und begründen",
+    items: [
+      m("Welches Dateiformat passt? Ordne zu.",
+        [["Klassenzeichen, das auf Anstecker und auf eine Hauswand soll", "SVG"], ["Foto vom Ausflug an den See", "JPG"], ["Symbol mit durchsichtigem Hintergrund für ein Programm ohne SVG", "PNG"]]),
+      c("Beide Bilder zeigen denselben Ausschnitt, gleich stark vergrößert. Welche Aussage stimmt?",
+        ["A ist eine Rastergrafik, B eine Vektorgrafik.", "A ist eine Vektorgrafik, B eine Rastergrafik.", "A und B sind beide Vektorgrafiken.", "A und B sind beide Rastergrafiken."], 0,
+        { image: "assets/proben/p4-zoom.svg", imageAlt: "Zwei stark vergrößerte Ausschnitte desselben orangen Kreises. Bild A: Der Rand besteht aus Treppenstufen aus kleinen Quadraten. Bild B: Der Rand ist eine glatte Linie." }),
+      t("Erkläre: Warum bleibt eine Vektorgrafik beim Vergrößern scharf, eine Rastergrafik aber nicht? Stichworte genügen.",
+        "Bei der Vektorgrafik sind die Formen beschrieben (z. B. Mittelpunkt und Radius). Beim Vergrößern rechnet der Computer neu und zeichnet die Formen neu. Eine Rastergrafik hat eine feste Zahl von Pixeln – sie werden nur größer, neue Bildpunkte kommen nicht dazu. Darum wird sie treppig.",
+        ["Vektorgrafik: Formen sind beschrieben (Attribute wie Radius, Mittelpunkt) und werden beim Vergrößern neu berechnet oder neu gezeichnet", "Rastergrafik: feste Zahl von Pixeln, die beim Vergrößern nur größer werden (es kommen keine neuen dazu) – nicht nur „sie wird pixelig“"],
+        ["beschrieb|berechn|form|zeichn|neu gemalt|malt|objekt|attribut|radius|mittelpunkt", "fest|nur größer|einfach größer|keine neuen|gleich viele|größer gemacht|aufgeblasen|gestreckt"]),
+      m("Im Bild siehst du das Objekt Kreis3 auf Kästchenpapier (1 Kästchen = 10 mm). Ordne jedem Attribut seinen Attributwert zu.",
+        [["Füllfarbe", "grün"], ["Radius", "20 mm"], ["Konturfarbe", "rot"], ["Breite (ohne Kontur)", "40 mm"]],
+        { image: "assets/proben/p4-kreis.svg", imageAlt: "Kästchenpapier, 1 Kästchen = 10 mm. Darauf ein grüner Kreis mit rotem Rand. Er ist 4 Kästchen breit und 4 Kästchen hoch, sein Mittelpunkt liegt auf einem Kreuzungspunkt der Linien." }),
+      m("Das Bild zeigt vier Werkzeug-Symbole aus Inkscape. Mit welchem Symbol machst du was?",
+        [["Symbol 1", "ein rundes Rad zeichnen"], ["Symbol 2", "ein Abzeichen mit fünf Zacken zeichnen"], ["Symbol 3", "eine Überschrift über das Bild setzen"], ["Symbol 4", "eine Gruppe anklicken und drehen"]],
+        { image: "assets/proben/p4-werkzeuge-m.png", imageAlt: "Vier Werkzeug-Symbole aus Inkscape. Symbol 1: ein rosa Kreis. Symbol 2: ein rosa Fünfeck mit kleinem Stern. Symbol 3: ein großes A mit grünem Strich. Symbol 4: ein Mauspfeil." }),
+      c("Im XML-Editor steht beim gewählten Kreis in der Spalte „Name“ der Eintrag r und in der Spalte „Wert“ die Zahl 12. Was bedeutet das?",
+        ["Der Radius des Kreises beträgt 12 mm.", "Der Kreis ist insgesamt 12 mm breit.", "Der Kreis ist um 12 Grad gedreht.", "Der Kreis ist das 12. Objekt im Bild."], 0),
+      o("Drei gleich große Kreise sollen genau untereinander stehen. Bringe die Schritte in die richtige Reihenfolge.",
+        ["Mit dem Kreis-Werkzeug einen Kreis zeichnen", "Strg + D drücken und die Kopie nach unten ziehen – das noch einmal", "Alle Kreise auswählen", "Im Fenster „Ausrichten und verteilen“ auf „Vertikal zentrieren“ klicken"]),
+      c("Auf Ninas Plakat liegt ein gelber Stern hinter einem grünen Rechteck und ist kaum zu sehen. Der Stern soll ganz nach vorne. Was macht sie?",
+        ["Stern wählen, dann Objekt → Nach ganz oben anheben", "Stern wählen, dann Objekt → Nach ganz unten absenken", "Rechteck wählen, dann Objekt → Nach ganz oben anheben", "Stern und Rechteck wählen und mit Strg + G gruppieren"], 0),
+      t("Emil will sein Symbol als PNG mit 400 Pixeln Breite exportieren. Er tippt bei „Breite“ 400 ein und klickt sofort auf „Exportieren“. Die PNG-Datei ist aber nur 227 Pixel breit. a) Was hat er vergessen? b) Später braucht er das Symbol viel größer, für ein Plakat. Wie bekommt er ein scharfes Bild? Stichworte genügen.",
+        "a) Nach der Zahl hätte er die Eingabetaste drücken müssen, erst dann gilt die neue Breite. b) Er öffnet seine SVG-Datei in Inkscape und exportiert noch einmal mit einer größeren Breite – das kleine PNG vergrößert er nicht.",
+        ["a) nach der Zahl die Eingabetaste drücken (den Wert bestätigen)", "b) aus der SVG-Datei in Inkscape neu exportieren, mit größerer Breite (nicht das kleine PNG vergrößern)"],
+        ["eingabe|enter|bestätig|return", "svg|inkscape|neu export|nochmal export|noch einmal export|erneut export|exportiert noch|größer export"]),
+      c("Welche Aussage über Logos stimmt?",
+        ["Fremde Logos darf man nicht als eigenes Zeichen nutzen.", "Ein Logo darf jeder nutzen, wenn er die Farben ein wenig verändert.", "Logos aus dem Internet darf man frei verwenden, weil alle sie sehen.", "Ein frei lizenziertes Bild darf man ohne Namen des Urhebers nutzen."], 0),
+      t("Du planst ein Piktogramm „Tischtennis“ für den Pausenhof. Nenne zwei Objekte, aus denen du es baust, mit je einem Attribut und einem passenden Attributwert. Schreibe so: Objekt – Attribut = Attributwert.",
+        "Kreis1 (der Ball) – Füllfarbe = orange. Rechteck1 (die Platte) – Breite = 60 mm.",
+        ["ein Objekt (Form oder Teil des Bildes) mit einem Attribut und einem dazu passenden Attributwert", "ein zweites, anderes Objekt mit einem Attribut und einem dazu passenden Attributwert"],
+        ["kreis|rechteck|ellipse|linie|stern|dreieck|text|vieleck|ball|platte|netz|schläger", "farbe|radius|breite|höhe|kontur|drehwinkel|position|schrift"])
+    ]
   }
 };
 
