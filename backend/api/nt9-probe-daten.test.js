@@ -26,7 +26,9 @@ test("Lösungen gültig, richtige Antwort nicht immer an derselben Stelle", () =
     for (const it of t.items) {
       if (it.type === "choice") { assert.ok(it.answer >= 0 && it.answer < it.options.length, t.id + ": " + it.prompt); stelle[it.answer]++; }
       if (it.type === "match") it.rows.forEach((r) => assert.ok(r.answer >= 0 && r.answer < it.options.length, t.id + ": " + it.prompt));
-      if (it.type === "text") assert.ok(it.expected && it.kriterien && it.keywords.length && it.points >= 2, t.id + ": " + it.prompt);
+      // offene Fragen mindestens 2 Punkte – außer Probe 2 Radioaktivität: dort auf Wunsch höchstens 2 Punkte je Aufgabe, auch einfache 1-Punkt-Fragen
+      const minText = /-radioaktivitaet2$/.test(t.id) ? 1 : 2;
+      if (it.type === "text") assert.ok(it.expected && it.kriterien && it.keywords.length && it.points >= minText, t.id + ": " + it.prompt);
     }
     assert.ok(Math.max(...stelle) - Math.min(...stelle) <= 1, t.id + ": A/B/C/D etwa gleich oft richtig (" + stelle.join("/") + ")");
   }

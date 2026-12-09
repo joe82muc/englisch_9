@@ -605,6 +605,14 @@ const { nervensystemProbe } = require("./nt9-nervensystem");
 const { kommunikationstechnikProbe } = require("./nt9-kommunikationstechnik");
 bloecke.push(nervensystemProbe("M"), nervensystemProbe("R"), kommunikationstechnikProbe("M"), kommunikationstechnikProbe("R"));
 
+/* ================= Probe 2 Radioaktivität R1–R5 (seit 09.12.2026) =================
+ * Zu den Modulen R1 bis R5 (App14_Materie, in 9M und 9R gleich): 39 Aufgaben zu je 1 oder 2 Punkten, 50 Punkte, Animationen,
+ * Ankreuzen, Zuordnen, einfache offene Fragen, 45 Minuten. Gleiche Aufgaben für 9M (M-Schlüssel) und 9R (R-Schlüssel).
+ * Nur diese beiden Proben: ohne Note 6 und ohne Beenden bei Verlassen oder Kopierversuchen (nur Warnung und Vermerk),
+ * ohne automatische Abgabe – siehe nt9-radioaktivitaet2.js. Die erste Radioaktivitäts-Probe bleibt unverändert. */
+const { radioaktivitaetProbe2 } = require("./nt9-radioaktivitaet2");
+bloecke.push(radioaktivitaetProbe2("M"), radioaktivitaetProbe2("R"));
+
 // Antwortreihenfolge fest mischen (die richtige Antwort steht oben immer zuerst), siehe proben-mischen.js
 const { mischeAlle } = require("./proben-mischen");
 const alle = { [probeM.id]: probeM, [probeR.id]: probeR };

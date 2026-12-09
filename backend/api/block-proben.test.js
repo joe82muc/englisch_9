@@ -87,7 +87,9 @@ test("NT 9: vier Themenblöcke je Zug – alle Module, 30 bis 45 Minuten; die la
   // seit 18.11.2026 Probe 2 Kunststoffe – geprüft in nt9-kunststoffe2.test.js
   assert.deepEqual(Object.keys(NT9).sort(), ["nt9m-probe1", "nt9r-probe1", "nt9m-rohstoffe2", "nt9r-rohstoffe2", "nt9m-rohstoffe3", "nt9r-rohstoffe3", "nt9m-kunststoffe2", "nt9r-kunststoffe2", "nt9m-kunststoffe3",
     // seit 25.11.2026 Proben Nervensystem und Kommunikationstechnik – geprüft in nt9-nervensystem.test.js und nt9-kommunikationstechnik.test.js
-    "nt9m-nervensystem", "nt9r-nervensystem", "nt9m-kommunikationstechnik", "nt9r-kommunikationstechnik", ...Object.keys(NT9_BLOECKE).flatMap((b) => ["nt9m-" + b, "nt9r-" + b])].sort());
+    "nt9m-nervensystem", "nt9r-nervensystem", "nt9m-kommunikationstechnik", "nt9r-kommunikationstechnik",
+    // seit 09.12.2026 Probe 2 Radioaktivität R1–R5 ohne Note 6 – geprüft in nt9-radioaktivitaet2.test.js
+    "nt9m-radioaktivitaet2", "nt9r-radioaktivitaet2", ...Object.keys(NT9_BLOECKE).flatMap((b) => ["nt9m-" + b, "nt9r-" + b])].sort());
   for (const [block, alleModule] of Object.entries(NT9_BLOECKE)) {
     for (const zug of ["M", "R"]) {
       const module = zug === "R" && NT9_R_MODULE[block] ? NT9_R_MODULE[block] : alleModule;
