@@ -248,6 +248,65 @@ const e9ru1versuch = {
 
 
 /* ==================================================================
+   Englisch 9R - Unit 2 - Test 1 (Stand 10.12.2026, 9M mit M-Schluessel)
+   Wunsch der Lehrkraft vom 10.12.2026: "mach vocabeltest 9r m zu unit 2
+   topic 1 intro topic 1 das kenn ich schon beide. ohne 6 bei verlassen,
+   kopierversuch werden angezeigt und protokolliert. pushe gleich 25 woerter"
+   25 Woerter aus der Wortliste (progress/englisch9r/vokabeln/unit2.txt):
+   8 Intro, 8 Topic 1, 6 "Das kenne ich schon: world of work",
+   3 "Das kenne ich schon: phrases with -ing".
+   Ausgelassen: Woerter, die im Deutschen (fast) gleich sind (slum,
+   protest, prince, virtual, machine, IT, e-mail, program), Woerter aus
+   den Unit-1-Tests (communicate, start) und Platzhalter (can't stand).
+   Nur Deutsch -> Englisch, Notenschluessel "9R". Testregeln wie alle
+   Vokabeltests (vokabeltest.js, TEST_REGEL): keine Note 6, nichts gibt
+   von selbst ab, Kopierversuche mit Text festgehalten.
+   ================================================================== */
+const e9ru2t1 = {
+  id: "e9r-u2-test1",
+  title: "Vokabeltest 1 - Exploring India: Intro & Topic 1",
+  unit: "Englisch 9R / Unit 2",
+  classLevel: "9R",
+  gradeScale: "9R",
+  direction: "de-en",
+  items: [
+    // --- Intro ---
+    { prompt: "Inder; Inderin; indisch", direction: "de-en", solutions: ["Indian"] },
+    { prompt: "unabhängig", direction: "de-en", solutions: ["independent"] },
+    { prompt: "Umwelt-", direction: "de-en", solutions: ["environmental"], hint: "z. B. ... problems" },
+    { prompt: "Verschmutzung", direction: "de-en", solutions: ["pollution"] },
+    { prompt: "Abfall", direction: "de-en", solutions: ["waste; rubbish; garbage; trash"], hint: "z. B. plastic ..." },
+    { prompt: "arrangierte Hochzeit", direction: "de-en", solutions: ["arranged marriage"] },
+    { prompt: "Hochzeit", direction: "de-en", solutions: ["wedding"], hint: "die Feier" },
+    { prompt: "mehrere", direction: "de-en", solutions: ["several"] },
+
+    // --- Topic 1 ---
+    { prompt: "Programmierer; Programmiererin", direction: "de-en", solutions: ["computer programmer; programmer"] },
+    { prompt: "lösen", direction: "de-en", solutions: ["to solve; solve"], hint: "ein Problem ..." },
+    { prompt: "genießen; Gefallen finden an", direction: "de-en", solutions: ["to enjoy; enjoy"], hint: "+ -ing" },
+    { prompt: "Reiseleiter; Reiseleiterin", direction: "de-en", solutions: ["tour guide; tourist guide; guide"] },
+    { prompt: "Fließband", direction: "de-en", solutions: ["assembly line; production line"] },
+    { prompt: "herstellen", direction: "de-en", solutions: ["to make; make; to produce; produce; to manufacture; manufacture"], hint: "in einer Fabrik" },
+    { prompt: "Waren; Güter", direction: "de-en", solutions: ["goods"], hint: "nur Mehrzahl" },
+    { prompt: "wahr", direction: "de-en", solutions: ["true"], hint: "Is it ... that you won the race?" },
+
+    // --- Das kenne ich schon: world of work ---
+    { prompt: "verkaufen", direction: "de-en", solutions: ["to sell; sell"] },
+    { prompt: "Kunde; Kundin", direction: "de-en", solutions: ["customer; client"] },
+    { prompt: "Arbeitszeit", direction: "de-en", solutions: ["working hours; work hours"], hint: "im Englischen Mehrzahl" },
+    { prompt: "Telefonanruf; Anruf", direction: "de-en", solutions: ["phone call; telephone call; call"] },
+    { prompt: "Reservierung", direction: "de-en", solutions: ["reservation; booking"] },
+    { prompt: "draußen; im Freien", direction: "de-en", solutions: ["outside; outdoors"] },
+
+    // --- Das kenne ich schon: phrases with -ing ---
+    { prompt: "gut sein in; gut sein bei", direction: "de-en", solutions: ["to be good at; be good at"], hint: "+ -ing" },
+    { prompt: "sich freuen auf", direction: "de-en", solutions: ["to look forward to; look forward to"], hint: "+ -ing" },
+    { prompt: "hassen", direction: "de-en", solutions: ["to hate; hate"], hint: "+ -ing" }
+  ]
+};
+
+
+/* ==================================================================
    Englisch 8R - Unit 1 - Vokabeltest
    Welcome to New York!
    ================================================================== */
@@ -434,7 +493,7 @@ const e8ru4quelle = {
    der M-Zug-Notenschluessel (50 % = Note 4, gradeScale "default").
    ================================================================== */
 const asM = (t, id) => {
-  const copy = { ...t, id, unit: "Englisch 9M / Unit 1", classLevel: "9M" };
+  const copy = { ...t, id, unit: t.unit.replace("9R", "9M"), classLevel: "9M" };
   delete copy.gradeScale;
   return copy;
 };
@@ -442,6 +501,8 @@ const e9mu1t1 = asM(e9ru1t1, "e9m-u1-test1");
 // Nachholprobe zu Test 1 (17.10.2026): dieselben Wörter wie der Nachschreibtest der 9R, M-Schlüssel
 const e9mu1t1nach = asM(e9ru1t1nach, "e9m-u1-test1-nach");
 const e9mu1t2 = asM(e9ru1t2, "e9m-u1-test2");
+// Unit 2, Test 1 (10.12.2026): 9M nutzt denselben Vokabeltrainer der Unit 2 wie 9R – dieselben 25 Wörter, M-Schlüssel
+const e9mu2t1 = asM(e9ru2t1, "e9m-u2-test1");
 
 /* ==================================================================
    Englisch 7M und 7R - Unit 1 - Vokabeltests (Stand 26.09.2026)
@@ -1361,9 +1422,11 @@ const TESTS = {
   [e9ru1t1nach.id]: e9ru1t1nach,
   [e9ru1t2.id]: e9ru1t2,
   [e9ru1versuch.id]: e9ru1versuch,
+  [e9ru2t1.id]: e9ru2t1,
   [e9mu1t1.id]: e9mu1t1,
   [e9mu1t1nach.id]: e9mu1t1nach,
   [e9mu1t2.id]: e9mu1t2,
+  [e9mu2t1.id]: e9mu2t1,
   [e7mu1t1.id]: e7mu1t1,
   [e7mu1t2.id]: e7mu1t2,
   [e7mu1probe1.id]: e7mu1probe1,
