@@ -261,6 +261,9 @@ const e9ru1versuch = {
    Nur Deutsch -> Englisch, Notenschluessel "9R". Testregeln wie alle
    Vokabeltests (vokabeltest.js, TEST_REGEL): keine Note 6, nichts gibt
    von selbst ab, Kopierversuche mit Text festgehalten.
+   "+ -ing" (enjoy, be good at, look forward to, hate): kein Hinweis beim
+   Wort (er war missverstaendlich); wer es wie im Vokabeltrainer mit
+   "+ -ing" schreibt, hat trotzdem recht (normalizeAnswer, vokabeltest.js).
    ================================================================== */
 const e9ru2t1 = {
   id: "e9r-u2-test1",
@@ -283,7 +286,7 @@ const e9ru2t1 = {
     // --- Topic 1 ---
     { prompt: "Programmierer; Programmiererin", direction: "de-en", solutions: ["computer programmer; programmer"] },
     { prompt: "lösen", direction: "de-en", solutions: ["to solve; solve"], hint: "ein Problem ..." },
-    { prompt: "genießen; Gefallen finden an", direction: "de-en", solutions: ["to enjoy; enjoy"], hint: "+ -ing" },
+    { prompt: "genießen; Gefallen finden an", direction: "de-en", solutions: ["to enjoy; enjoy"] },
     { prompt: "Reiseleiter; Reiseleiterin", direction: "de-en", solutions: ["tour guide; tourist guide; guide"] },
     { prompt: "Fließband", direction: "de-en", solutions: ["assembly line; production line"] },
     { prompt: "herstellen", direction: "de-en", solutions: ["to make; make; to produce; produce; to manufacture; manufacture"], hint: "in einer Fabrik" },
@@ -299,9 +302,9 @@ const e9ru2t1 = {
     { prompt: "draußen; im Freien", direction: "de-en", solutions: ["outside; outdoors"] },
 
     // --- Das kenne ich schon: phrases with -ing ---
-    { prompt: "gut sein in; gut sein bei", direction: "de-en", solutions: ["to be good at; be good at"], hint: "+ -ing" },
-    { prompt: "sich freuen auf", direction: "de-en", solutions: ["to look forward to; look forward to"], hint: "+ -ing" },
-    { prompt: "hassen", direction: "de-en", solutions: ["to hate; hate"], hint: "+ -ing" }
+    { prompt: "gut sein in; gut sein bei", direction: "de-en", solutions: ["to be good at; be good at"] },
+    { prompt: "sich freuen auf", direction: "de-en", solutions: ["to look forward to; look forward to"] },
+    { prompt: "hassen", direction: "de-en", solutions: ["to hate; hate"] }
   ]
 };
 

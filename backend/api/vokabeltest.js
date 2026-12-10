@@ -85,6 +85,8 @@ function normalizeAnswer(value) {
     .replace(/^(to|the|a|an|der|die|das|ein|eine)\s+/, "")
     .replace(/[.,;:!?"'`´]/g, "")
     .replace(/\s+/g, " ")
+    // „to be good at + -ing“ (so steht es im Vokabeltrainer): das angehängte „+ -ing“ gehört nicht zur Vokabel – seit 10.12.2026
+    .replace(/(?:\s*\+\s*-?\s*|\s+-\s*)ing(?:\s+form)?$/, "")
     .trim();
 }
 

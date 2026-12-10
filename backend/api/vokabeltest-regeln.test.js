@@ -184,3 +184,19 @@ test("Alle hinterlegten Lösungen der Vokabeltests zählen weiterhin als richtig
   }
   assert.ok(n > 400);
 });
+
+test("„+ -ing“ wie im Vokabeltrainer („to be good at + -ing“) gehört nicht zur Vokabel (seit 10.12.2026)", () => {
+  const gut = ["to be good at; be good at"];
+  for (const a of ["be good at", "to be good at + -ing", "be good at + ing", "be good at +ing", "be good at+ing", "be good at -ing", "be good at (+ -ing)", "be good at + -ing."]) {
+    assert.deepEqual(checkAnswer(a, gut), { correct: true, typo: false, matched: "to be good at" }, a);
+  }
+  assert.equal(richtig("to hate + -ing", ["to hate; hate"]), true);
+  assert.equal(richtig("look forward to +ing", ["to look forward to; look forward to"]), true);
+  // nur das „+ -ing“ allein oder ein anderes Wort davor zählt nicht; Wörter mit -ing und Bindestrich-Wörter bleiben, wie sie sind
+  assert.equal(richtig("+ -ing", ["to hate; hate"]), false);
+  assert.equal(richtig("love + -ing", ["to hate; hate"]), false);
+  assert.equal(richtig("drinking", ["drinking"]), true);
+  assert.equal(richtig("drink", ["drinking"]), false);
+  assert.equal(richtig("English-speaking", ["English-speaking"]), true);
+  assert.equal(richtig("English speaking", ["English-speaking"]), true);
+});
