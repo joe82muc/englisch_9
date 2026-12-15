@@ -300,3 +300,119 @@ test("Probe 1b: Note nach R-Schlüssel auch für M-Kinder (50 % = Note 3)", asyn
     }
   });
 });
+
+/* ---------- Probe 4b: nur Einheit V1 „Raster oder Vektor?“ (15.12.2026) ----------
+   Wunsch der Lehrkraft: mit Animationen, nur Ankreuzen und Zuordnen. Gleiche Aufgaben für 7R und 7M,
+   Note nach dem Schlüssel des Zuges (R-Schlüssel für 7R, M-Schlüssel für 7M). */
+const V1 = ["inf7-p4b-r", "inf7-p4b-m"];
+
+test("Probe 4b: nur V1, R und M gleich, nur Ankreuzen und Zuordnen, mit Animationen", () => {
+  V1.forEach((id) => {
+    const p = proben[id];
+    assert.equal(p.id, id);
+    assert.equal(p.zug, id.endsWith("-r") ? "R" : "M");
+    assert.equal(p.thema, "inkscape");
+    assert.equal(p.notenzug, undefined, id + ": Note nach dem Zug des Kindes (R- bzw. M-Schlüssel)");
+    assert.match(p.title, p.zug === "R" ? /^Probe 4b \(7R\): Raster oder Vektor\?$/ : /^Probe 4b \(7M\): Raster oder Vektor\?$/);
+    assert.ok(p.minutes >= 20 && p.minutes <= 30, id + ": Dauer");
+    assert.ok(p.items.every((i) => ["choice", "match", "tf", "multi"].includes(i.type)), id + ": nur Ankreuzen und Zuordnen");
+    assert.ok(p.items.filter((i) => i.type === "match").length >= 4, id + ": zu wenig Zuordnungen");
+    assert.ok(p.items.filter((i) => ["choice", "tf", "multi"].includes(i.type)).length >= 8, id + ": zu wenig zum Ankreuzen");
+    const ani = new Set(p.items.map((i) => i.image).filter((b) => /-ani\.svg$/.test(b || "")));
+    assert.ok(ani.size >= 4, id + ": mindestens vier Animationen");
+    p.items.forEach((it, n) => {
+      const wo = `${id} Aufgabe ${n + 1}`;
+      assert.ok(it.prompt && it.prompt.length > 10, wo);
+      if (it.image) { assert.match(it.image, /^assets\/proben\/p4b-[a-z-]+\.svg$/, wo); assert.ok(it.imageAlt && it.imageAlt.length > 30, wo + ": Bildbeschreibung"); }
+      if (it.type === "choice") {
+        assert.ok(it.options.length >= 3 && it.options.length <= 4, wo);
+        assert.equal(new Set(it.options).size, it.options.length, wo + ": doppelte Antwort");
+        assert.equal(it.points, 1, wo);
+        const laengen = it.options.map((x) => x.length), andere = Math.max(...laengen.filter((_, i) => i !== it.answer));
+        assert.ok(laengen[it.answer] - andere <= 6, wo + ": die richtige Antwort ist deutlich die längste");
+      } else if (it.type === "match") {
+        assert.ok(it.pairs.length >= 3 && it.pairs.length <= 5, wo);
+        assert.equal(new Set(it.pairs.map((x) => x[1])).size, it.pairs.length, wo + ": Ziel kommt doppelt vor");
+        assert.equal(it.points, it.pairs.length, wo);
+        const sortiert = it.pairs.map((x) => x[1]).sort((a, b) => a.localeCompare(b, "de"));
+        assert.ok(it.pairs.some((x, i) => sortiert.indexOf(x[1]) !== i), wo + ": Lösung wäre „der Reihe nach“");
+      } else if (it.type === "tf") {
+        assert.equal(it.points, it.statements.length, wo);
+        assert.ok(it.statements.some((x) => x[1]) && it.statements.some((x) => !x[1]), wo);
+      } else {
+        assert.equal(it.points, it.answers.length, wo);
+        assert.ok(it.options.length > it.answers.length + 1, wo + ": genug falsche Antworten");
+      }
+    });
+    const punkte = p.items.reduce((s, i) => s + i.points, 0);
+    assert.ok(punkte >= 30 && punkte <= 40, id + ": " + punkte + " Punkte");
+    const stellen = p.items.filter((i) => i.type === "choice").map((i) => i.answer);
+    assert.ok(new Set(stellen).size >= 3, id + ": richtige Antworten liegen zu oft an derselben Stelle");
+  });
+  // derselbe Inhalt (nur die Antwortreihenfolge ist je Kennung anders gemischt)
+  const inhalt = (p) => p.items.map((i) => i.prompt + "|" + (i.options || []).slice().sort().join("/"));
+  assert.deepEqual(inhalt(proben["inf7-p4b-r"]), inhalt(proben["inf7-p4b-m"]));
+  // kein Fragetext wortgleich mit Probe 4
+  const alt = new Set([...proben["inf7-p4-r"].items, ...proben["inf7-p4-m"].items].map((i) => i.prompt));
+  proben["inf7-p4b-r"].items.forEach((it) => assert.ok(!alt.has(it.prompt), "wie in Probe 4: " + it.prompt));
+});
+
+test("Probe 4b: Note nach dem Zug – 50 % sind in 7R eine 3, in 7M eine 4; jedes Kind nur seine Fassung", async () => {
+  await mitServer((app, dataDir) => {
+    registerNt7Routes(app, { dataDir, teacherPassword: PW, kindZumCode, prefix: "/api/inf7", datei: "inf7-proben.json", tests: proben, fach: "Informatik" });
+  }, async ({ post }) => {
+    for (const id of V1) assert.equal((await post("/api/inf7/teacher/unlock", { password: PW, testId: id, open: true })).status, 200);
+    // genau die Hälfte der Punkte richtig: Aufgaben der Reihe nach richtig beantworten, bis die Hälfte erreicht ist
+    const haelfte = (p) => {
+      const ziel = p.items.reduce((s, i) => s + i.points, 0) / 2;
+      let summe = 0;
+      const antworten = p.items.map((it) => {
+        if (summe + it.points > ziel) return null;
+        summe += it.points;
+        if (it.type === "choice") return it.answer;
+        if (it.type === "match") return it.pairs.map((x) => x[1]);
+        if (it.type === "tf") return it.statements.map((x) => x[1]);
+        return it.answers.slice();
+      });
+      return { antworten, summe };
+    };
+    const falsch = await post("/api/inf7/start", { testId: "inf7-p4b-m", code: "222" });
+    assert.equal(falsch.status, 403, "R-Kind darf die M-Fassung nicht schreiben");
+    assert.equal(falsch.data.error, "falscher_zug");
+    assert.equal((await post("/api/inf7/start", { testId: "inf7-p4b-r", code: "111" })).data.error, "falscher_zug", "M-Kind nicht in die R-Fassung");
+    const ergebnisse = {};
+    for (const [id, code] of [["inf7-p4b-r", "222"], ["inf7-p4b-m", "111"]]) {
+      const { antworten, summe } = haelfte(proben[id]);
+      const r = await post("/api/inf7/submit", { testId: id, code, answers: antworten });
+      assert.equal(r.status, 200, id + ": " + JSON.stringify(r.data));
+      const res = (await post("/api/inf7/teacher/results", { password: PW, testId: id })).data.submissions[0];
+      assert.equal(res.score, summe, id);
+      assert.equal(res.percent, 50, id);
+      ergebnisse[id] = res.grade;
+    }
+    assert.equal(ergebnisse["inf7-p4b-r"], 3, "R-Schlüssel: 50 % = Note 3");
+    assert.equal(ergebnisse["inf7-p4b-m"], 4, "M-Schlüssel: 50 % = Note 4");
+  });
+});
+
+test("Probe 4b: alles richtig = volle Punkte, Note 1 (Schlüssel jeder Aufgabe stimmt)", async () => {
+  for (const [id, code] of [["inf7-p4b-r", "222"], ["inf7-p4b-m", "111"]]) {
+    await mitServer((app, dataDir) => {
+      registerNt7Routes(app, { dataDir, teacherPassword: PW, kindZumCode, prefix: "/api/inf7", datei: "inf7-proben.json", tests: proben, fach: "Informatik" });
+    }, async ({ post }) => {
+      await post("/api/inf7/teacher/unlock", { password: PW, testId: id, open: true });
+      const p = proben[id], max = p.items.reduce((s, i) => s + i.points, 0);
+      const start = await post("/api/inf7/start", { testId: id, code });
+      assert.equal(start.status, 200, id);
+      assert.equal(start.data.items.length, p.items.length);
+      assert.equal(start.data.test.maxPoints, max);
+      assert.ok(start.data.items.every((it) => it.answer === undefined && it.answers === undefined && it.pairs === undefined), id + ": keine Lösungen an das Kind");
+      const voll = p.items.map((it) => it.type === "choice" ? it.answer : it.type === "match" ? it.pairs.map((x) => x[1]) : it.type === "tf" ? it.statements.map((x) => x[1]) : it.answers.slice());
+      assert.equal((await post("/api/inf7/submit", { testId: id, code, answers: voll })).status, 200, id);
+      const res = (await post("/api/inf7/teacher/results", { password: PW, testId: id })).data.submissions[0];
+      assert.equal(res.score, max, id);
+      assert.equal(res.grade, 1, id);
+      assert.equal(res.needsReview, false, id + ": alles nach dem Schlüssel, nichts zum Nachsehen");
+    });
+  }
+});

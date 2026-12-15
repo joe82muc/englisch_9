@@ -96,6 +96,55 @@ const HEFT_ITEMS = [
   }
 ];
 
+/* Probe 4b (15.12.2026): nur die Einheit V1 „Raster oder Vektor?“ (raster-vektor). Wunsch der Lehrkraft: mit Animationen,
+   nur Ankreuzen und Zuordnen (keine offenen Fragen). Dieselben Aufgaben für 7R und 7M; die Note nach dem Schlüssel des
+   Zuges (inf7-p4b-r: R-Schlüssel, 50 % = Note 3 · inf7-p4b-m: M-Schlüssel, 50 % = Note 4) – darum kein notenzug.
+   Beispiele, Namen und Maße kommen in der Einheit nicht vor. Bilder: p4b-*.svg in 7M/Informatik/assets/proben
+   (eigene Zeichnungen, .codex-build/informatik7-werkzeug/proben4b-bilder.js); die mit „-ani“ bewegen sich. */
+const ZOOM = { image: "assets/proben/p4b-zoom-ani.svg", imageAlt: "Animation: Zwei Bilder zeigen dasselbe rote Herz. Beide werden gleichzeitig 8-fach vergrößert, bis man nur noch den oberen linken Rand sieht, und dann wieder verkleinert. Bild 1: Der Rand bleibt eine glatte, scharfe Linie. Bild 2: Der Rand besteht aus Treppenstufen aus Quadraten." };
+const V1_ITEMS = [
+  c("Sieh dir die Animation an: Beide Bilder zeigen dasselbe Herz und werden gleich stark vergrößert. Welche Aussage stimmt?",
+    ["Bild 2 ist eine Rastergrafik, Bild 1 eine Vektorgrafik.", "Bild 1 ist eine Rastergrafik, Bild 2 eine Vektorgrafik.", "Bild 1 und Bild 2 sind beide Rastergrafiken.", "Bild 1 und Bild 2 sind beide Vektorgrafiken."], 0, ZOOM),
+  c("Sieh dir die Animation noch einmal an. Warum wird der Rand in Bild 2 beim Vergrößern treppig?",
+    ["Jedes Pixel wird einfach zu einem großen Quadrat.", "Der Computer zeichnet die Formen jedes Mal neu.", "Beim Vergrößern kommen neue Pixel in die Datei.", "Die Kontur des Herzens wird immer breiter."], 0, ZOOM),
+  m("Ordne jedem Fachbegriff die passende Erklärung zu.",
+    [["Pixel", "kleinstes farbiges Quadrat in einem Bild"], ["Vektorgrafik", "Bild aus Formen wie Kreisen und Linien"], ["Rastergrafik", "Bild aus einem Gitter von Bildpunkten"], ["Objekt", "ein einzelnes Teil einer Vektorgrafik"]]),
+  rf("Richtig oder falsch? Entscheide bei jeder Aussage.",
+    [["Eine Rastergrafik ist ein Gitter aus Pixeln – jedes Pixel hat genau eine Farbe.", true], ["In der Datei einer Vektorgrafik steht die Farbe jedes einzelnen Pixels.", false],
+      ["Eine Vektorgrafik bleibt in jeder Größe scharf.", true], ["Ein Bild aus dem Scanner ist eine Vektorgrafik.", false]]),
+  c("In der Animation wird ein Bild Pixel für Pixel in einer Datei gespeichert. Das Bild ist 8 Pixel breit und 5 Pixel hoch. Wie viele Zahlen stehen am Ende in der Datei?",
+    ["40", "13", "8", "5"], 0,
+    { image: "assets/proben/p4b-datei-ani.svg", imageAlt: "Animation: Links ein Bild aus 8 mal 5 Pixeln in Hellblau, Orange und Schwarz. Ein roter Rahmen springt von Pixel zu Pixel durch die Zeilen 1 und 2. Rechts in der Datei erscheint dabei für jedes Pixel eine Zahl: Zeile 1: 0 0 1 1 1 0 0 0, Zeile 2: 0 1 1 2 1 1 0 1. Für die Zeilen 3 bis 5 stehen nur Pünktchen. Legende: 0 = hellblau, 1 = orange, 2 = schwarz." }),
+  c("In einer Datei steht diese kleine Rastergrafik (0 = weiß, 1 = blau, 2 = rot). Welches Bild gehört zu der Datei?\nZeile 1: 0 1 1 0\nZeile 2: 1 2 2 1\nZeile 3: 0 1 1 0",
+    ["Bild C", "Bild A", "Bild B", "Bild D"], 0,
+    { image: "assets/proben/p4b-welches.svg", imageAlt: "Vier kleine Bilder aus je 4 mal 3 Pixeln. Bild A: oben und unten zwei blaue Pixel in der Mitte, in der Mitte eine Zeile aus vier blauen Pixeln. Bild B: oben und unten blau außen und weiß innen, in der Mitte rot außen und blau innen. Bild C: oben und unten zwei blaue Pixel in der Mitte, in der Mitte blau außen und rot innen. Bild D: oben und unten zwei blaue Pixel in der Mitte, in der Mitte rot außen und blau innen." }),
+  c("In der Animation wird eine Vektorgrafik am Bildschirm vergrößert: Zoom von 100 % auf 400 %. Vorher stand in der Datei: „Kreis1: Radius = 10 mm“. Was steht nach dem Zoomen in der Datei?",
+    ["Radius = 10 mm", "Radius = 40 mm", "Radius = 2,5 mm", "Radius = 100 mm"], 0,
+    { image: "assets/proben/p4b-lupe-ani.svg", imageAlt: "Animation: Ein Fenster eines Zeichenprogramms mit der Datei Zeichnung.svg. Oben rechts steht zuerst „Zoom: 100 %“, dann „Zoom: 400 %“. Ein kleiner blauer Kreis wird dabei am Bildschirm viermal so groß und bleibt glatt, dann wieder klein." }),
+  m("Sieh dir die Animation an: Bei Rechteck1 ändert sich in jedem Schritt genau ein Attributwert. Welches Attribut ändert sich in welchem Schritt?",
+    [["Schritt 1", "Füllfarbe"], ["Schritt 2", "Breite"], ["Schritt 3", "Drehwinkel"], ["Schritt 4", "Konturbreite"]],
+    { image: "assets/proben/p4b-attribute-ani.svg", imageAlt: "Animation auf Kästchenpapier (1 Kästchen = 10 mm): Rechteck1 ist am Anfang blau, 4 Kästchen breit, 2 Kästchen hoch, mit dünnem schwarzem Rand. Schritt 1: Das Rechteck wird innen orange. Schritt 2: Es wird 6 Kästchen breit. Schritt 3: Es wird schräg gestellt. Schritt 4: Sein schwarzer Rand wird viel dicker." }),
+  c("Nele ändert in ihrer Vektorgrafik die Füllfarbe von Kreis2 von rot auf grün. Was stimmt?",
+    ["Kreis2 bleibt dasselbe Objekt, nur ein Attributwert ändert sich.", "Kreis2 wird gelöscht, und dafür entsteht ein neues Objekt.", "Das Attribut von Kreis2 heißt ab jetzt nicht mehr Füllfarbe.", "Jedes Pixel von Kreis2 bekommt in der Datei eine neue Zahl."], 0),
+  m("Ein Satz aus der Beschreibung einer Vektorgrafik: „Dreieck3 hat die Konturfarbe blau.“ Was ist was? Ordne zu.",
+    [["Dreieck3", "Objekt"], ["Konturfarbe", "Attribut"], ["blau", "Attributwert"]]),
+  m("Im Bild siehst du Rechteck5 auf Kästchenpapier (1 Kästchen = 10 mm). Stell seine Objektkarte richtig ein: Ordne jedem Attribut den passenden Attributwert zu.",
+    [["Höhe", "40 mm"], ["Füllfarbe", "lila"], ["Breite", "30 mm"], ["Konturfarbe", "gelb"]],
+    { image: "assets/proben/p4b-rechteck.svg", imageAlt: "Kästchenpapier, 1 Kästchen = 10 mm. Darauf Rechteck5: innen lila, mit gelbem Rand, 3 Kästchen breit und 4 Kästchen hoch." }),
+  mk("Welche Angaben passen zu Kreis4 im Bild (1 Kästchen = 10 mm)? Kreuze die beiden passenden an. Für ein falsches Kreuz gibt es einen Punkt Abzug.",
+    ["Radius = 15 mm", "Radius = 30 mm", "Breite (ohne Kontur) = 30 mm", "Konturfarbe = grün", "Füllfarbe = blau"], [0, 2],
+    { image: "assets/proben/p4b-kreis.svg", imageAlt: "Kästchenpapier, 1 Kästchen = 10 mm. Darauf Kreis4: innen orange, mit blauem Rand. Er ist 3 Kästchen breit und 3 Kästchen hoch." }),
+  mk("Welche Bilder speichert man am besten als Vektorgrafik? Kreuze alle drei an. Für ein falsches Kreuz gibt es einen Punkt Abzug.",
+    ["Wappen der Schule – klein auf dem Ausweis, riesig auf der Fahne", "Piktogramm „Erste Hilfe“ für Aufkleber und Türschild", "Plan des Schulgeländes, in den man weit hineinzoomt",
+      "Handyfoto vom Sportfest mit vielen bunten Trikots", "eingescannte Seite aus einem alten Schulbuch", "Bildschirmfoto von einem Videoanruf mit Oma"], [0, 1, 2]),
+  m("Ordne jeder Datei die passende Beschreibung zu.",
+    [["fahrradtour.jpg", "Rastergrafik – vor allem für Fotos"], ["wegweiser.svg", "Vektorgrafik – Formen statt Pixel"], ["tanzender-hund.gif", "Rastergrafik – auch kurze bewegte Bilder"], ["chat-ausschnitt.png", "Rastergrafik – auch mit durchsichtigem Hintergrund"]]),
+  c("Tim benennt seine Datei urlaub.jpg in urlaub.svg um. Was stimmt jetzt?",
+    ["Es bleibt eine Rastergrafik aus Pixeln.", "Es ist jetzt eine Vektorgrafik aus Formen.", "Das Bild wird jetzt doppelt so groß.", "Die Pixel werden jetzt zu Kreisen."], 0),
+  c("Warum speichert man ein Handyfoto als Rastergrafik und nicht als Vektorgrafik?",
+    ["Es hat sehr viele Farben und feine Übergänge.", "Rastergrafiken bleiben beim Vergrößern scharf.", "Vektorgrafiken können keine Farben speichern.", "Fotos bestehen nur aus Kreisen und Linien."], 0)
+];
+
 const PROBEN = {
   /* ================= Probe 1: Internet und Sicherheit (Modul 1) ================= */
   "inf7-p1-r": {
@@ -341,6 +390,20 @@ const PROBEN = {
         ["ein Objekt (Form oder Teil des Bildes) mit einem Attribut und einem dazu passenden Attributwert", "ein zweites, anderes Objekt mit einem Attribut und einem dazu passenden Attributwert"],
         ["kreis|rechteck|ellipse|linie|stern|dreieck|text|vieleck|ball|platte|netz|schläger", "farbe|radius|breite|höhe|kontur|drehwinkel|position|schrift"])
     ]
+  },
+
+  /* ================= Probe 4b: Raster oder Vektor? (nur Einheit V1, seit 15.12.2026) ================= */
+  "inf7-p4b-r": {
+    id: "inf7-p4b-r", zug: "R", thema: "inkscape", minutes: 25,
+    title: "Probe 4b (7R): Raster oder Vektor?",
+    scope: "Einheit V1: Raster- und Vektorgrafik beim Vergrößern, wie die Datei das Bild speichert, Objekt – Attribut – Attributwert, Objektkarten, Raster oder Vektor im Alltag, Dateiformate JPG, PNG, GIF und SVG",
+    items: V1_ITEMS
+  },
+  "inf7-p4b-m": {
+    id: "inf7-p4b-m", zug: "M", thema: "inkscape", minutes: 25,
+    title: "Probe 4b (7M): Raster oder Vektor?",
+    scope: "Einheit V1: Raster- und Vektorgrafik beim Vergrößern, wie die Datei das Bild speichert, Objekt – Attribut – Attributwert, Objektkarten, Raster oder Vektor im Alltag, Dateiformate JPG, PNG, GIF und SVG",
+    items: V1_ITEMS
   }
 };
 
