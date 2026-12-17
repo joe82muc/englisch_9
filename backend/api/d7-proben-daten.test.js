@@ -11,15 +11,18 @@ const PROBEN = vorbereiten(JSON.parse(JSON.stringify(ROH)));
 const VORLAGE = ROH.__vorlage;
 
 const NUMMERN = [...new Set(Object.values(PROBEN).map((p) => p.nr))].sort((a, b) => a - b);
-const TEXTPROBEN = new Set([1, 2, 3, 4, 5, 9]);         // hier kommen mindestens 50 % der Punkte aus offenen Aufgaben
-const LANGTEXT = new Set([2, 3, 5]);                    // hier steht ein längerer Lesetext
+const TEXTPROBEN = new Set([1, 2, 3, 4, 5, 9, 10]);         // hier kommen mindestens 50 % der Punkte aus offenen Aufgaben
+const LANGTEXT = new Set([2, 3, 5, 10]);                  // hier steht ein längerer Lesetext
 const fassung = (nr, zug, v) => PROBEN["d7-p" + nr + "-" + zug + "-" + v];
 // Probe 6 für M7: Variante B wurde am 12.10.2026 gelöscht; seit 14.10.2026 steht dort die Nachholprobe (Wunsch der
 // Lehrkraft) – leichter, eigene Punktzahl, nur Aufgaben mit Schlüssel, R-Schlüssel. Sie ist nicht „gleichwertig“ zu A.
 const NACHHOL = new Set(["6-m"]);
 const istNachhol = (nr, zug, v) => v === "b" && NACHHOL.has(nr + "-" + zug);
-// Proben, die es nur in einzelnen Fassungen gibt: Probe 9 „Einen Aufruf schreiben“ (seit 06.11.2026) nur für M7, nur A
-const EINZEL = { 9: ["m-a"] };
+// Proben, die es nur in einzelnen Fassungen gibt: Probe 9 „Einen Aufruf schreiben“ (seit 06.11.2026) nur für M7, nur A;
+// Probe 10 „Einen informierenden Text schreiben“ (seit 17.12.2026) für R7 und M7, nur A
+const EINZEL = { 9: ["m-a"], 10: ["r-a", "m-a"] };
+// Proben, bei denen R7 und M7 dieselbe Probe schreiben (nur der Notenschlüssel folgt dem Zug): Probe 10 (seit 17.12.2026)
+const GLEICH = new Set([10]);
 const gibtEs = (nr, zug, v) => !EINZEL[nr] || EINZEL[nr].includes(zug + "-" + v);
 const saetze = (p) => p.texte.flatMap((t) => (t.absaetze || t.verse || []).join(" ").split(/(?<=[.!?])\s+/)).map((s) => s.trim()).filter((s) => s.length > 25);
 const woerter = (p) => p.texte.reduce((n, t) => n + (t.absaetze || t.verse ? Zeilen.woerter(t) : 0), 0);
@@ -137,7 +140,7 @@ for (const nr of NUMMERN) {
       assert.deepEqual([...stoff(a)].filter((s) => sb.has(s)), [], zug + ": Variante B verwendet Material aus Variante A");
     }
     // R7 und M7 sind verschiedene Proben (keine gemeinsamen Lesetexte)
-    for (const v of ["a", "b"]) { if (!gibtEs(nr, "r", v) || !gibtEs(nr, "m", v)) continue; const sr = new Set(saetze(fassung(nr, "r", v))); assert.deepEqual(saetze(fassung(nr, "m", v)).filter((s) => sr.has(s)), [], "R7 und M7 teilen einen Text"); }
+    for (const v of ["a", "b"]) { if (!gibtEs(nr, "r", v) || !gibtEs(nr, "m", v) || GLEICH.has(nr)) continue; const sr = new Set(saetze(fassung(nr, "r", v))); assert.deepEqual(saetze(fassung(nr, "m", v)).filter((s) => sr.has(s)), [], "R7 und M7 teilen einen Text"); }
   });
 }
 
@@ -201,6 +204,44 @@ test("Probe 9 (M7): Einen Aufruf schreiben – Schritt für Schritt, 40 Punkte, 
   assert.deepEqual(p.items.map((i) => i.points), [1, 1, 2, 4, 4, 2, 3, 12, 5, 1, 1, 1, 3]);
 });
 
+// Seit 17.12.2026 (Wunsch der Lehrkraft): Probe 10 „Einen informierenden Text schreiben“ – für Kinder der 5. Klasse, Sachtext und
+// Grafik, Informationen entnehmen, Mindmap, Überschrift, Einleitung, Hauptteil, Schluss mit eigener Meinung; R7 und M7 dieselbe Probe.
+test("Probe 10 (R7 und M7): Einen informierenden Text schreiben – dieselben Aufgaben, 40 Punkte, Schritt für Schritt", () => {
+  assert.deepEqual(Object.keys(PROBEN).filter((id) => /^d7-p10-/.test(id)).sort(), ["d7-p10-m-a", "d7-p10-r-a"], "R7 und M7, nur Fassung A");
+  const r = PROBEN["d7-p10-r-a"], m = PROBEN["d7-p10-m-a"];
+  assert.deepEqual(VORLAGE["d7-p10-r-a"].items, VORLAGE["d7-p10-m-a"].items, "R7 und M7: dieselben Aufgaben");
+  assert.deepEqual(r.texte, m.texte, "R7 und M7: derselbe Sachtext und dieselbe Grafik");
+  for (const p of [r, m]) {
+    assert.equal(maxPoints(p), 40); assert.equal(p.notenzug, undefined, "Notenschlüssel nach dem Zug des Kindes (M- und R-Schlüssel)");
+    assert.equal(p.title, "Probe 10 (" + p.zug + "7): Einen informierenden Text schreiben");
+    assert.match(p.hinweis, /5\. Klassen/); assert.match(p.hinweis, /dreiviertel Seite/); assert.match(p.hinweis, /150 bis 200 Wörter/);
+  }
+  assert.deepEqual(r.texte.map((t) => t.typ), ["text", "diagramm"], "Sachtext und Grafik");
+  const grafik = r.texte[1];
+  assert.ok(grafik.werte.length >= 6 && grafik.hinweis.length > 80, "die Grafik hat eigene Informationen");
+  // Was die Grafik zeigt, steht nicht im Sachtext (Zählung, Gitter, Zahlen)
+  const sachtext = r.texte[0].absaetze.join(" ");
+  for (const nur of ["Gitter", "Buchenhang", "105", "52"]) assert.ok(!sachtext.includes(nur) && (grafik.hinweis + grafik.titel + JSON.stringify(grafik.werte)).includes(nur), nur + " steht nur in der Grafik");
+  assert.deepEqual(r.items.filter((i) => i.teil).map((i) => i.teil), ["Teil A: Informationen entnehmen", "Teil B: Eine Mindmap erstellen", "Teil C: Deinen informierenden Text schreiben"]);
+  assert.deepEqual(r.items.map((i) => i.type + ":" + i.points), ["choice:1", "match:3", "felder:3", "offen:3", "offen:8", "offen:2", "offen:3", "schreiben:12", "offen:5"]);
+  // Mindmap: vier Äste mit Oberbegriff und Stichworten, der fünfte freiwillig
+  const mindmap = r.items[4];
+  assert.deepEqual([...new Set(mindmap.teile.map((t) => t.gruppe))], ["Ast 1", "Ast 2", "Ast 3", "Ast 4", "Ast 5"]);
+  assert.ok(mindmap.teile.every((t) => (t.gruppe === "Ast 5") === Boolean(t.frei)), "nur Ast 5 ist freiwillig");
+  // Teil C: jeder Teil des Textes in eigenen Feldern
+  assert.deepEqual(r.items.slice(5).map((i) => i.teile.map((t) => (typeof t === "string" ? t : t.label))), [["Überschrift"], ["Einleitung"],
+    ["1. Absatz", "2. Absatz", "3. Absatz", "4. Absatz"], ["Zusammenfassung", "Meine Meinung mit Begründung", "Tipp oder Frage an die Leser"]]);
+  assert.equal(r.items[7].minWoerter, 90, "Hauptteil: Wortzähler");
+  // Meinung nur im Schluss: Hauptteil-Raster verlangt Tatsachen, der Schluss bewertet Meinung und Begründung
+  assert.match(r.items[7].raster.find((k) => /sachlich/.test(k.name)).text, /keine Meinung/);
+  assert.deepEqual(r.items[8].kriterien.map((k) => k.punkte), [1, 1, 2, 1]);
+  // Erwartungshorizonte mit dem, was in der Grafik steht (die KI bekommt je Aufgabe nur einen Text)
+  assert.ok([3, 4].every((i) => JSON.stringify(r.items[i].kriterien).includes("Gitter")), "Grafik-Aufgabe und Mindmap kennen die Grafik");
+  assert.ok(JSON.stringify(r.items[7].raster).includes("2026: 105"), "Hauptteil kennt die Grafik");
+  // Rechtschreibung: genau 2 Punkte (mit Notenschutz 38)
+  assert.equal(r.items.reduce((n, i) => n + (i.raster || i.kriterien || []).filter((k) => k.rs).reduce((s, k) => s + k.punkte, 0), 0), 2);
+});
+
 test("Ankreuzaufgaben: die richtige Antwort steht in der Vorlage vorn und wird beim Laden gemischt", () => {
   for (const p of Object.values(VORLAGE)) p.items.forEach((it, i) => { if (it.type === "choice") assert.equal(it.answer, 0, `${p.id} Aufgabe ${i + 1}: richtige Antwort an Stelle 0 schreiben`); });
   const stellen = Object.values(PROBEN).flatMap((p) => p.items.filter((i) => i.type === "choice").map((i) => i.answer));
@@ -209,5 +250,7 @@ test("Ankreuzaufgaben: die richtige Antwort steht in der Vorlage vorn und wird b
 
 test("Kein Lesetext und keine Schreibaufgabe kommt in zwei Proben vor", () => {
   const titel = new Map();
-  for (const p of Object.values(PROBEN)) p.texte.forEach((t) => { assert.ok(!titel.has(t.titel) || titel.get(t.titel) === p.id, `Text „${t.titel}“ steht in ${titel.get(t.titel)} und ${p.id}`); titel.set(t.titel, p.id); });
+  // dieselbe Probe für R7 und M7 (GLEICH) darf denselben Text haben
+  const gleich = (id, p) => PROBEN[id].nr === p.nr && GLEICH.has(p.nr);
+  for (const p of Object.values(PROBEN)) p.texte.forEach((t) => { assert.ok(!titel.has(t.titel) || titel.get(t.titel) === p.id || gleich(titel.get(t.titel), p), `Text „${t.titel}“ steht in ${titel.get(t.titel)} und ${p.id}`); titel.set(t.titel, p.id); });
 });
