@@ -105,7 +105,7 @@
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
-const { probeKindPruefer, probeOffen, verlassenZahl, LRS_REGEL, GRADE_SCALE_M, GRADE_SCALE_R, einfuegeEintrag, kopierEintrag, kopierversucheVon, kopierTextListe } = require("./probe-kind");
+const { probeKindPruefer, probeOffen, verlassenZahl, LRS_REGEL, GRADE_SCALE_M, GRADE_SCALE_R, notenSchluessel, einfuegeEintrag, kopierEintrag, kopierversucheVon, kopierTextListe } = require("./probe-kind");
 const probeRegel = require("./probe-regel");
 const Weiter = require("./probe-weiter");
 const Zeilen = require("./d7-zeilen");
@@ -385,6 +385,12 @@ function registerD7ProbenRoutes(app, opts) {
     return true;
   }
   const grade = (percent, zug) => ((zug === "R" ? GRADE_SCALE_R : GRADE_SCALE_M).find((s) => percent >= s.min) || { grade: 6 }).grade;
+  // Notenschlüssel in Punkten (halbe Punkte, Prozent ungerundet wie bei rechne): je Fassung und je Abgabe (deren gewertete Punkte, z. B. 38 bei Notenschutz)
+  const schluesselFuer = (total, zug) => notenSchluessel(total, (p) => grade(p, zug), { schritt: 0.5 });
+  const schluesselVon = (row) => {
+    const test = tests[row.testId];
+    return row.ohneNote || !row.total ? undefined : schluesselFuer(row.total, (test && test.notenzug) || row.zug);
+  };
 
   /* ---------- Was das Kind von einer Aufgabe sieht (ohne Lösungen) ---------- */
   function publicItem(item, index) {
@@ -416,6 +422,7 @@ function registerD7ProbenRoutes(app, opts) {
   const publicTest = (test, data) => ({ id: test.id, nr: test.nr, title: test.title, kurz: test.kurz || "", scope: test.scope || "", minutes: test.minutes, zug: test.zug, variante: test.variante,
     itemCount: test.items.length, maxPoints: maxPoints(test), unlocked: probeOffen(data.unlocked[test.id]), einfuegen: einfuegenVon(data, test.nr),
     ...(test.notenzug ? { notenzug: test.notenzug } : {}), ...(eigen(test) ? { eigen: true } : {}), ...regelSeite(test),
+    schluessel: schluesselFuer(maxPoints(test), test.notenzug || test.zug),
     ...(HOER_ZENTRAL && hoertexteVon(test).length ? { hoertexte: hoertexteVon(test).length } : {}),
     ...(SITZUNG ? { schutz: schutzVon(data, test.nr) } : {}) });
   // Einfügen in der Probe: gesperrt (Vorgabe) oder erlaubt und protokolliert – stellt die Lehrkraft je Probe ein
@@ -848,7 +855,7 @@ function registerD7ProbenRoutes(app, opts) {
   function fuerLehrkraft(row) {
     const test = tests[row.testId];
     const frei = row.status === "freigegeben";
-    return { ...row, statusText: STATUS_TEXT[row.status] || row.status,
+    return { ...row, statusText: STATUS_TEXT[row.status] || row.status, schluessel: schluesselVon(row),
       // freigegeben: bis wann das Kind die Korrektur sieht; vorbei: Frist um, beim Kind verschwunden
       ...(frei && sichtbarBis(row.freigegebenAm) ? { sichtbarBis: sichtbarBis(row.freigegebenAm) } : {}), ...(frei && rueckgabeVorbei(row.freigegebenAm) ? { vorbei: true } : {}),
       details: row.details.map((d) => {
@@ -863,7 +870,7 @@ function registerD7ProbenRoutes(app, opts) {
     return {
       fach: FNAME, stufe: STUFE, testId: row.testId, nr: row.nr, title: row.testTitle, zug: row.zugProbe, variante: row.variante, klasse: row.className, code: row.code,
       ...(AUSBESSERN ? { ausbessern: true } : {}),
-      datum: row.submittedAt, freigegebenAm: row.freigegebenAm, sichtbarBis: sichtbarBis(row.freigegebenAm) || undefined, score: row.score, total: row.total, percent: row.percent, grade: row.grade, lehrerKommentar: row.lehrerKommentar || "",
+      datum: row.submittedAt, freigegebenAm: row.freigegebenAm, sichtbarBis: sichtbarBis(row.freigegebenAm) || undefined, score: row.score, total: row.total, percent: row.percent, grade: row.grade, schluessel: schluesselVon(row), lehrerKommentar: row.lehrerKommentar || "",
       texte: test ? test.texte.map(publicText) : [],
       aufgaben: row.details.map((d) => {
         const w = d.gewertet || wertung(d, row), teile = d.kriterien || d.felder;
@@ -1287,7 +1294,7 @@ function registerD7ProbenRoutes(app, opts) {
     schreiben: writeData
   });
 
-  return { abgaben: () => readData().submissions, kiKorrigieren, nachholen, tests, markenAusKi, markenSauber };
+  return { abgaben: () => readData().submissions, schluessel: schluesselVon, kiKorrigieren, nachholen, tests, markenAusKi, markenSauber };
 }
 
 module.exports = { registerD7ProbenRoutes, vorbereiten, maxPoints, anteile, kommaSatz, KATEGORIEN, MARKEN_ARTEN, SCHREIBFORMEN };

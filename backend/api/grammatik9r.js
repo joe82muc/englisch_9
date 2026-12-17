@@ -30,7 +30,7 @@
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
-const { probeKindPruefer, probeOffen, verlassenZahl, protokollSauber, kopierversucheVon, kopierTextListe } = require("./probe-kind");
+const { probeKindPruefer, probeOffen, verlassenZahl, protokollSauber, kopierversucheVon, kopierTextListe, notenSchluessel, punktStufe } = require("./probe-kind");
 const probeRegel = require("./probe-regel");
 const Weiter = require("./probe-weiter");
 // Testregeln Englisch – geht beim Start an die Seite. Seit 24.11.2026 (Wunsch der Lehrkraft: „mach bei den deutschproben und
@@ -665,7 +665,9 @@ function registerGrammatik9rRoutes(app, opts) {
     schreiben: (d) => store.saveSubmissions(d)
   });
 
-  return { abgaben: () => store.loadSubmissions().submissions };
+  // Notenschlüssel in Punkten für eine Abgabe – gerundete Prozent, Schlüssel der Abgabe (sonst des Tests)
+  const schluessel = (rec) => notenSchluessel(rec.total, (p) => gradeFromPercent(p, rec.gradeScale || TESTS[rec.testId]?.gradeScale), { gerundet: true, schritt: punktStufe(rec) });
+  return { abgaben: () => store.loadSubmissions().submissions, schluessel };
 }
 
 module.exports = {

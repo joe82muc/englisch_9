@@ -22,6 +22,27 @@ const GRADE_SCALE_R = [
   { grade: 1, min: 87 }, { grade: 2, min: 73 }, { grade: 3, min: 50 },
   { grade: 4, min: 37 }, { grade: 5, min: 20 }, { grade: 6, min: 0 }
 ];
+/* Notenschlüssel in Punkten: mit wie vielen Punkten es welche Note gibt (Lehrer-Auswertung und Korrektur der Kinder).
+   total: erreichbare Punkte der Abgabe (bei Notenschutz die gewerteten), note(prozent) -> Note, genau wie die Probe sie vergibt.
+   gerundet: die Probe rundet die Prozent vor der Note; schritt: kleinste Punktstufe (1 oder 0,5).
+   Liefert [{ note, von, bis }] von Note 1 bis 6 (von = höchste, bis = niedrigste Punktzahl dieser Note); Noten ohne Punktzahl fehlen. */
+function notenSchluessel(total, note, { gerundet = false, schritt = 1 } = {}) {
+  const t = Number(total);
+  if (!(t > 0) || typeof note !== "function") return [];
+  const st = schritt === 0.5 ? 0.5 : 1;
+  const punkte = [t];
+  for (let k = Math.floor(t / st + 1e-9); k >= 0; k--) { const p = Math.round(k * st * 2) / 2; if (p < t) punkte.push(p); }
+  const liste = [];
+  punkte.forEach((p) => {
+    const roh = p / t * 100, n = Number(note(gerundet ? Math.round(roh) : roh));
+    const letzte = liste[liste.length - 1];
+    if (letzte && letzte.note === n) letzte.bis = p; else liste.push({ note: n, von: p, bis: p });
+  });
+  return liste;
+}
+// Punktstufe einer Abgabe: 0,5, sobald irgendwo halbe Punkte vorkommen, sonst 1
+const punktStufe = (rec) => [rec && rec.score, rec && rec.total, ...((rec && Array.isArray(rec.details)) ? rec.details.flatMap((d) => [d && d.points, d && d.maxPoints]) : [])]
+  .some((v) => typeof v === "number" && !Number.isInteger(v)) ? 0.5 : 1;
 // „7aM“, „9M“ -> M; „7b“, „9R“ -> R
 const zugVonKlasse = (klasse) => (/M$/.test(String(klasse || "")) ? "M" : "R");
 
@@ -205,5 +226,5 @@ function kopierTextListe(liste) {
 }
 
 module.exports = { probeKindPruefer, kopierTextListe, zugVonKlasse, probeOffen, NACHFRIST_MS, verlassenZahl, protokollSauber, kopierLogSauber, kopierLogMischen, protokollMitLog,
-  kopierversucheVon, einfuegeEintrag, kopierEintrag, KOPIER_TEXT_MAX, LRS_REGEL, GRADE_SCALE_M, GRADE_SCALE_R,
+  kopierversucheVon, einfuegeEintrag, kopierEintrag, KOPIER_TEXT_MAX, LRS_REGEL, GRADE_SCALE_M, GRADE_SCALE_R, notenSchluessel, punktStufe,
   ABGABE_ROUTEN, ohneErgebnis, abgabeOhneErgebnis };

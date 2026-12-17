@@ -83,7 +83,7 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const nt7Tests = require("./nt7-fragen");
-const { probeKindPruefer, probeOffen, verlassenZahl, protokollSauber, GRADE_SCALE_M, GRADE_SCALE_R } = require("./probe-kind");
+const { probeKindPruefer, probeOffen, verlassenZahl, protokollSauber, GRADE_SCALE_M, GRADE_SCALE_R, notenSchluessel, punktStufe } = require("./probe-kind");
 const probeRegel = require("./probe-regel");
 const Weiter = require("./probe-weiter");
 const FiliusLeser = require("./filiuspruefung");
@@ -825,7 +825,9 @@ function registerNt7Routes(app, opts) {
   });
 
   // Fuer die Notenuebersicht je Klasse
-  return { abgaben: () => readData().submissions };
+  // Notenschlüssel in Punkten für eine Abgabe – Note wie oben aus den ungerundeten Prozent
+  const schluessel = (rec) => notenSchluessel(rec.total, (p) => grade(p, rec.zug, tests[rec.testId]), { schritt: punktStufe(rec) });
+  return { abgaben: () => readData().submissions, schluessel };
 }
 
 module.exports = { registerNt7Routes };

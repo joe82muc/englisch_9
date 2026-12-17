@@ -149,6 +149,21 @@ test("Probe 10 M7 mit R-Schlüssel (Fassung C): gesperrt unsichtbar, dieselben A
   assert.deepEqual([kind(rc, "101").score, kind(rc, "101").percent, String(kind(rc, "101").grade)], [23, 57, "3"], "M7 Fassung C: R-Schlüssel, 50 % = Note 3");
   assert.deepEqual([kind(ra, "104").score, String(kind(ra, "104").grade)], [23, "4"], "M7 Fassung A: weiter M-Schlüssel");
   assert.deepEqual([kind(rc, "102").score, kind(rc, "102").total, String(kind(rc, "102").grade)], [38, 38, "1"], "Notenschutz auch in C");
+  // Notenschlüssel in Punkten: je Fassung (Liste) und je Abgabe (deren gewertete Punkte) – passend zur Note
+  const stufe = (s, p) => s.find((x) => p <= x.von && p >= x.bis);
+  assert.deepEqual(alle.schluessel.map((x) => [x.note, x.von, x.bis]), [[1, 40, 35], [2, 34.5, 29.5], [3, 29, 20], [4, 19.5, 15], [5, 14.5, 8], [6, 7.5, 0]], "Fassung C: R-Schlüssel für 40 Punkte");
+  assert.deepEqual((await get("list?alle=1")).tests.find((t) => t.id === M).schluessel.map((x) => [x.note, x.von, x.bis]),
+    [[1, 40, 37], [2, 36.5, 32.5], [3, 32, 27], [4, 26.5, 20], [5, 19.5, 12], [6, 11.5, 0]], "Fassung A: M-Schlüssel für 40 Punkte");
+  assert.deepEqual(stufe(kind(rc, "101").schluessel, 23), { note: 3, von: 29, bis: 20 });
+  assert.deepEqual(stufe(kind(ra, "104").schluessel, 23), { note: 4, von: 26.5, bis: 20 });
+  assert.deepEqual(kind(rc, "102").schluessel[0], { note: 1, von: 38, bis: 33.5 }, "Notenschutz: Schlüssel für die 38 gewerteten Punkte");
+  [...rc, ...ra].forEach((r) => assert.equal(String(stufe(r.schluessel, r.score).note), String(r.grade), "Schlüssel passt zur Note"));
+  // das Kind sieht den Schlüssel in seiner Korrektur (nach der Freigabe)
+  const id101 = kind(rc, "101").id;
+  await lehrer("bestaetigen", { submissionId: id101 });
+  assert.equal((await lehrer("freigeben", { submissionId: id101 })).status, 200);
+  const ko = (await post("korrektur", { testId: MR, code: "101" })).data.korrektur;
+  assert.deepEqual(stufe(ko.schluessel, ko.score), { note: 3, von: 29, bis: 20 });
   // dieselbe Probe: Wer C abgegeben hat, kann A nicht mehr beginnen – und umgekehrt
   assert.equal((await post("start", { testId: M, code: "101" })).data.error, "already_submitted");
   assert.equal((await post("start", { testId: MR, code: "104" })).data.error, "already_submitted");

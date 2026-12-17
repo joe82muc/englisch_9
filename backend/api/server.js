@@ -641,22 +641,22 @@ const grammatik = registerGrammatik9rRoutes(app, {
 // --- Notenuebersicht je Klasse: alle Proben mit Code (fuer proben-verwalten.html) ---
 const { registerProbenNotenRoutes } = require("./proben-noten");
 const PROBEN_QUELLEN = [
-    { modul: "vokabeltest", fach: "Englisch", abgaben: vokabeltest.abgaben },
-    { modul: "grammatik9r", fach: "Englisch", abgaben: grammatik.abgaben },
-    { modul: "nt7", fach: "NT", abgaben: nt7Proben.abgaben },
-    { modul: "nt8", fach: "NT", abgaben: nt8Proben.abgaben },
-    { modul: "d7proben", fach: "Deutsch", abgaben: d7Proben.abgaben },
-    { modul: "d8proben", fach: "Deutsch", abgaben: d8Proben.abgaben },
-    { modul: "e9proben", fach: "Englisch", abgaben: e9Proben.abgaben },
-    { modul: "e7proben", fach: "Englisch", abgaben: e7Proben.abgaben },
-    { modul: "infoaustausch", fach: "Informatik", abgaben: infoaustausch.abgaben },
-    { modul: "inf7", fach: "Informatik", abgaben: inf7Proben.abgaben },
-    { modul: "informatik8", fach: "Informatik", abgaben: informatik8.abgaben },
-    { modul: "inf8", fach: "Informatik", abgaben: inf8Proben.abgaben },
-    { modul: "inf9", fach: "Informatik", abgaben: inf9Proben.abgaben },
-    { modul: "nt9probe", fach: "NT", abgaben: nt9Probe.abgaben },
-    { modul: "netzwerktest", fach: "Informatik", abgaben: netzwerktest.abgaben },
-    { modul: "filiuspruefung", fach: "Informatik", abgaben: filiuspruefung.abgaben }
+    { modul: "vokabeltest", fach: "Englisch", abgaben: vokabeltest.abgaben, schluessel: vokabeltest.schluessel },
+    { modul: "grammatik9r", fach: "Englisch", abgaben: grammatik.abgaben, schluessel: grammatik.schluessel },
+    { modul: "nt7", fach: "NT", abgaben: nt7Proben.abgaben, schluessel: nt7Proben.schluessel },
+    { modul: "nt8", fach: "NT", abgaben: nt8Proben.abgaben, schluessel: nt8Proben.schluessel },
+    { modul: "d7proben", fach: "Deutsch", abgaben: d7Proben.abgaben, schluessel: d7Proben.schluessel },
+    { modul: "d8proben", fach: "Deutsch", abgaben: d8Proben.abgaben, schluessel: d8Proben.schluessel },
+    { modul: "e9proben", fach: "Englisch", abgaben: e9Proben.abgaben, schluessel: e9Proben.schluessel },
+    { modul: "e7proben", fach: "Englisch", abgaben: e7Proben.abgaben, schluessel: e7Proben.schluessel },
+    { modul: "infoaustausch", fach: "Informatik", abgaben: infoaustausch.abgaben, schluessel: infoaustausch.schluessel },
+    { modul: "inf7", fach: "Informatik", abgaben: inf7Proben.abgaben, schluessel: inf7Proben.schluessel },
+    { modul: "informatik8", fach: "Informatik", abgaben: informatik8.abgaben, schluessel: informatik8.schluessel },
+    { modul: "inf8", fach: "Informatik", abgaben: inf8Proben.abgaben, schluessel: inf8Proben.schluessel },
+    { modul: "inf9", fach: "Informatik", abgaben: inf9Proben.abgaben, schluessel: inf9Proben.schluessel },
+    { modul: "nt9probe", fach: "NT", abgaben: nt9Probe.abgaben, schluessel: nt9Probe.schluessel },
+    { modul: "netzwerktest", fach: "Informatik", abgaben: netzwerktest.abgaben, schluessel: netzwerktest.schluessel },
+    { modul: "filiuspruefung", fach: "Informatik", abgaben: filiuspruefung.abgaben, schluessel: filiuspruefung.schluessel }
 ];
 // --- Korrigierte Proben an die Kinder zurückgeben (alle Fächer): Startseite „Zurückbekommen“, Korrekturseite, Druck ---
 // Papierproben: Korrekturblatt als PDF je Kind (ohne Namen), steht mit unter „Zurückbekommen“ (papierproben.js)
@@ -767,7 +767,7 @@ app.get("/api/health", (_req, res) => {
   res.json({
     ok: true,
     service: "englisch_9",
-    version: "2026-12-17-d7-probe10-m7-r-schluessel",
+    version: "2026-12-17-notenschluessel-punkte",
     // Ohne eigenes Passwort bei Render gälte das Ersatz-Passwort aus dem Quelltext – dann wären alle Lehrerseiten offen
     lehrerPasswortGesetzt: Boolean(process.env.TEACHER_PASSWORD),
     // Probenarten, die die Verwaltung als Vorschau zeigen kann (/api/proben/vorschau)

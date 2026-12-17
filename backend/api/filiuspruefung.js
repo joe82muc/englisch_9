@@ -24,7 +24,7 @@ const fs = require("fs");
 const path = require("path");
 const zlib = require("zlib");
 const crypto = require("crypto");
-const { probeKindPruefer, GRADE_SCALE_R, probeOffen, verlassenZahl, protokollSauber } = require("./probe-kind");
+const { probeKindPruefer, GRADE_SCALE_R, probeOffen, verlassenZahl, protokollSauber, notenSchluessel, punktStufe } = require("./probe-kind");
 const probeRegel = require("./probe-regel");
 const Weiter = require("./probe-weiter");
 
@@ -737,7 +737,9 @@ function registerFiliusPruefungRoutes(app, opts) {
     schreiben: (d) => store.saveSubmissions(d)
   });
 
-  return { abgaben: () => store.loadSubmissions().submissions };
+  // Notenschlüssel in Punkten für eine Abgabe – gerundete Prozent, Zug des Kindes
+  const schluessel = (rec) => notenSchluessel(rec.total, (p) => gradeFromPercent(p, rec.zug), { gerundet: true, schritt: punktStufe(rec) });
+  return { abgaben: () => store.loadSubmissions().submissions, schluessel };
 }
 
 module.exports = {

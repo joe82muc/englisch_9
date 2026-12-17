@@ -17,7 +17,7 @@
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
-const { probeKindPruefer, probeOffen, verlassenZahl, protokollSauber, kopierLogMischen, protokollMitLog, kopierversucheVon, kopierTextListe } = require("./probe-kind");
+const { probeKindPruefer, probeOffen, verlassenZahl, protokollSauber, kopierLogMischen, protokollMitLog, kopierversucheVon, kopierTextListe, notenSchluessel, punktStufe } = require("./probe-kind");
 const Weiter = require("./probe-weiter");
 const { verwandt } = require("./wortformen");
 
@@ -1300,7 +1300,9 @@ function registerVokabeltestRoutes(app, opts) {
     schreiben: (d) => store.saveSubmissions(d)
   });
 
-  return { abgaben: () => store.loadSubmissions().submissions, automatischAbgeben };
+  // Notenschlüssel in Punkten für eine Abgabe – gerundete Prozent, Schlüssel der Abgabe
+  const schluessel = (rec) => notenSchluessel(rec.total, (p) => gradeFromPercent(p, skalaVon(rec)), { gerundet: true, schritt: punktStufe(rec) });
+  return { abgaben: () => store.loadSubmissions().submissions, automatischAbgeben, schluessel };
 }
 
 module.exports = {

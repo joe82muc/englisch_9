@@ -48,7 +48,7 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const { buildXlsx } = require("./xlsx-mini");
-const { probeKindPruefer, GRADE_SCALE_M, probeOffen, verlassenZahl, protokollSauber } = require("./probe-kind");
+const { probeKindPruefer, GRADE_SCALE_M, probeOffen, verlassenZahl, protokollSauber, notenSchluessel, punktStufe } = require("./probe-kind");
 const probeRegel = require("./probe-regel");
 const Weiter = require("./probe-weiter");
 
@@ -1014,7 +1014,9 @@ function registerInfoaustauschRoutes(app, opts) {
     schreiben: (d) => store.saveSubmissions(d)
   });
 
-  return { abgaben: () => store.loadSubmissions().submissions };
+  // Notenschlüssel in Punkten für eine Abgabe – wie oben: gerundete Prozent, Zug der Probe oder des Kindes
+  const schluessel = (rec) => notenSchluessel(rec.total, (p) => grade(p, zugFuerNote(rec)), { gerundet: true, schritt: punktStufe(rec) });
+  return { abgaben: () => store.loadSubmissions().submissions, schluessel };
 }
 
 module.exports = {

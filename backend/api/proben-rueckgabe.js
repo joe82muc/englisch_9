@@ -90,6 +90,11 @@ function registerProbenRueckgabeRoutes(app, options) {
   // Zuordnen und Reihenfolge (Liste mit labels, z. B. NT 7): „links → rechts“ je Paar statt einer bloßen Aufzählung
   const paare = (v, labels, max) => (Array.isArray(v) && Array.isArray(labels) && labels.length
     ? labels.map((l, j) => text(l, 200) + " → " + (text(v[j], 300) || "–")).join("; ").slice(0, max || 6000) : text(v, max));
+  // Notenschlüssel einer Abgabe in Punkten ([{ note, von, bis }]) – rechnet das Modul selbst, damit er zu seiner Note passt
+  function notenSchluesselVon(q, r) {
+    if (!q || typeof q.schluessel !== "function" || !r) return undefined;
+    try { const s = q.schluessel(r); return Array.isArray(s) && s.length ? s : undefined; } catch (error) { return undefined; }
+  }
   function finde(modul, id) {
     const q = quellen.find((x) => x.modul === modul);
     const r = q && (q.abgaben() || []).find((x) => x && x.id === id);
@@ -135,9 +140,12 @@ function registerProbenRueckgabeRoutes(app, options) {
     Object.keys(rueckgaben).forEach((k) => { const e = rueckgaben[k]; aus[k] = { ...e, sichtbarBis: sichtbarBis(e.freigegebenAm), ...(rueckgabeVorbei(e.freigegebenAm, heute) ? { vorbei: true } : {}) }; });
     return aus;
   }
+  // modul: dazu je Abgabe dieses Moduls der Notenschlüssel in Punkten (Lehrerseite: bei jeder Abgabe und in der Elternansicht)
   app.post("/api/proben/rueckgabe/stand", (req, res) => {
     if (!lehrerOk(req, res)) return;
-    res.json({ ok: true, stand: standMitFrist(lies().rueckgaben), tage: RUECKGABE_TAGE });
+    const q = quellen.find((x) => x.modul === String((req.body && req.body.modul) || "")), schluesselListe = {};
+    if (q) (q.abgaben() || []).forEach((r) => { const s = r && notenSchluesselVon(q, r); if (s) schluesselListe[r.id] = s; });
+    res.json({ ok: true, stand: standMitFrist(lies().rueckgaben), tage: RUECKGABE_TAGE, ...(q ? { schluessel: schluesselListe } : {}) });
   });
 
   /* ---------- Kind ---------- */
@@ -188,7 +196,7 @@ function registerProbenRueckgabeRoutes(app, options) {
       modul, id, fach: treffer.q.fach, titel: r.testTitle || r.testId, klasse: kind.klasse, code: kind.code,
       ...(r.variante ? { variante: r.variante } : {}), ...(r.testId ? { testId: r.testId } : {}),
       datum: r.testDate || r.submittedAt || "", freigegebenAm: e.freigegebenAm, sichtbarBis: sichtbarBis(e.freigegebenAm), kommentar: e.kommentar || r.kommentar || "",
-      score: r.score, total: r.total, percent: r.percent, grade: r.grade, aufgaben
+      score: r.score, total: r.total, percent: r.percent, grade: r.grade, ...(notenSchluesselVon(treffer.q, r) && r.grade !== "" ? { schluessel: notenSchluesselVon(treffer.q, r) } : {}), aufgaben
     } });
   });
 
