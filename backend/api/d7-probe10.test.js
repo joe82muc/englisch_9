@@ -122,6 +122,38 @@ test("Probe 10: Abgabe – KI korrigiert die offenen Aufgaben, M-Schlüssel und 
   assert.equal(auftraege.filter((x) => x.a.probe === "Probe 10 (R7): Einen informierenden Text schreiben")[0].a.klasse.slice(0, 2), "R7");
 }));
 
+// Seit 17.12.2026 („kannst du noch r version erstellen … alles gleich nun r-schlüssel“): M7 Fassung C mit R-Schlüssel
+const MR = "d7-p10-m-c";
+test("Probe 10 M7 mit R-Schlüssel (Fassung C): gesperrt unsichtbar, dieselben Aufgaben, Note nach R-Schlüssel, nur eine Fassung je Kind", () => mitServer(async ({ post, get, lehrer, fertig }) => {
+  assert.ok(!(await get("list")).tests.some((t) => t.id === MR), "gesperrt steht C nicht in der Liste der Kinder");
+  const alle = (await get("list?alle=1")).tests.find((t) => t.id === MR);
+  assert.deepEqual([alle.unlocked, alle.maxPoints, alle.itemCount, alle.notenzug, alle.variante, Boolean(alle.eigen)], [false, 40, 9, "R", "C", false], "die Verwaltung sieht C mit R-Schlüssel");
+  assert.equal((await post("start", { testId: MR, code: "101" })).data.error, "locked");
+  await lehrer("unlock", { testId: MR, open: true });
+  assert.ok((await get("list")).tests.some((t) => t.id === MR && t.unlocked), "offen sehen die Kinder C");
+  assert.equal((await post("start", { testId: MR, code: "201" })).data.error, "falscher_zug", "nur für M7");
+  const c = await post("start", { testId: MR, code: "101" });
+  assert.equal(c.status, 200);
+  await lehrer("unlock", { testId: M, open: true });
+  const a = await post("start", { testId: M, code: "103" });
+  // (Antworten zum Ankreuzen und Zuordnen mischt der Start je Kind – verglichen werden Aufgaben, Punkte und Felder)
+  const kern = (items) => items.map((i) => [i.type, i.prompt, i.points, i.teil, JSON.stringify(i.teile), i.minWoerter, [...(i.options || i.labels || [])].sort().join("|")]);
+  assert.deepEqual(kern(c.data.items), kern(a.data.items), "dieselben Aufgaben wie Fassung A");
+  assert.deepEqual(c.data.texte, a.data.texte, "derselbe Sachtext und dieselbe Grafik");
+  // gleiche Leistung (23 von 40 = 57 %): Fassung C gibt Note 3 (R-Schlüssel), Fassung A Note 4 (M-Schlüssel)
+  assert.equal((await post("submit", { testId: MR, code: "101", answers: antworten(MR, "halb") })).status, 200);
+  assert.equal((await post("submit", { testId: M, code: "104", answers: antworten(M, "halb") })).status, 200);
+  assert.equal((await post("submit", { testId: MR, code: "102", answers: antworten(MR, "richtig") })).status, 200);
+  const [rc, ra] = [await fertig(MR, 2), await fertig(M, 1)];
+  const kind = (rows, code) => rows.find((x) => x.code === code);
+  assert.deepEqual([kind(rc, "101").score, kind(rc, "101").percent, String(kind(rc, "101").grade)], [23, 57, "3"], "M7 Fassung C: R-Schlüssel, 50 % = Note 3");
+  assert.deepEqual([kind(ra, "104").score, String(kind(ra, "104").grade)], [23, "4"], "M7 Fassung A: weiter M-Schlüssel");
+  assert.deepEqual([kind(rc, "102").score, kind(rc, "102").total, String(kind(rc, "102").grade)], [38, 38, "1"], "Notenschutz auch in C");
+  // dieselbe Probe: Wer C abgegeben hat, kann A nicht mehr beginnen – und umgekehrt
+  assert.equal((await post("start", { testId: M, code: "101" })).data.error, "already_submitted");
+  assert.equal((await post("start", { testId: MR, code: "104" })).data.error, "already_submitted");
+}));
+
 test("Probe 10: Kopierversuche geben keine Note 6 – Zahl und Text stehen in der Abgabe", () => mitServer(async ({ post, lehrer, fertig }) => {
   await lehrer("unlock", { testId: M, open: true });
   assert.equal((await post("submit", { testId: M, code: "103", answers: antworten(M, "richtig"), regel: true, kopierversuche: 3, abbruch: { grund: "kopieren" }, verlassen: 4, wegSumme: 300,

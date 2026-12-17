@@ -148,7 +148,8 @@ for (const nr of NUMMERN) {
 // Aufbau und Punkte wie die erste Nachholprobe, aber kein Satz aus einer anderen Fassung der Probe 6.
 test("Probe 6 (M7): Nachholprobe 2 (Fassung C) – wie die erste Nachholprobe aufgebaut, ohne 1-Minuten-Regel, neue Sätze", () => {
   const ids = Object.keys(PROBEN).filter((id) => /-c$/.test(id));
-  assert.deepEqual(ids.sort(), ["d7-p6-m-c", "d7-p6-r-c"], "Fassung C gibt es nur für die Nachholprobe 2");
+  // seit 17.12.2026 außerdem Probe 10 M7 mit R-Schlüssel (eigener Test unten)
+  assert.deepEqual(ids.sort(), ["d7-p10-m-c", "d7-p6-m-c", "d7-p6-r-c"], "Fassung C gibt es nur für die Nachholprobe 2 und Probe 10 M7 (R-Schlüssel)");
   // R7 schreibt dieselbe Probe (Wunsch der Lehrkraft: „m und r“) – nur Zug und Titel sind anders
   const r = PROBEN["d7-p6-r-c"];
   assert.equal(r.zug, "R"); assert.equal(r.title, "Probe 6 (R7): Grammatik I – Nachholprobe 2 (R-Schlüssel)");
@@ -207,10 +208,15 @@ test("Probe 9 (M7): Einen Aufruf schreiben – Schritt für Schritt, 40 Punkte, 
 // Seit 17.12.2026 (Wunsch der Lehrkraft): Probe 10 „Einen informierenden Text schreiben“ – für Kinder der 5. Klasse, Sachtext und
 // Grafik, Informationen entnehmen, Mindmap, Überschrift, Einleitung, Hauptteil, Schluss mit eigener Meinung; R7 und M7 dieselbe Probe.
 test("Probe 10 (R7 und M7): Einen informierenden Text schreiben – dieselben Aufgaben, 40 Punkte, Schritt für Schritt", () => {
-  assert.deepEqual(Object.keys(PROBEN).filter((id) => /^d7-p10-/.test(id)).sort(), ["d7-p10-m-a", "d7-p10-r-a"], "R7 und M7, nur Fassung A");
-  const r = PROBEN["d7-p10-r-a"], m = PROBEN["d7-p10-m-a"];
+  assert.deepEqual(Object.keys(PROBEN).filter((id) => /^d7-p10-/.test(id)).sort(), ["d7-p10-m-a", "d7-p10-m-c", "d7-p10-r-a"], "R7 und M7 Fassung A, dazu M7 mit R-Schlüssel (C)");
+  const r = PROBEN["d7-p10-r-a"], m = PROBEN["d7-p10-m-a"], mr = PROBEN["d7-p10-m-c"];
   assert.deepEqual(VORLAGE["d7-p10-r-a"].items, VORLAGE["d7-p10-m-a"].items, "R7 und M7: dieselben Aufgaben");
   assert.deepEqual(r.texte, m.texte, "R7 und M7: derselbe Sachtext und dieselbe Grafik");
+  // Seit 17.12.2026 („kannst du noch r version erstellen … alles gleich nun r-schlüssel“): M7 Fassung C – alles wie A, R-Schlüssel
+  assert.deepEqual(VORLAGE["d7-p10-m-c"].items, VORLAGE["d7-p10-m-a"].items, "M7 mit R-Schlüssel: dieselben Aufgaben");
+  assert.deepEqual(mr.texte, m.texte, "M7 mit R-Schlüssel: derselbe Sachtext und dieselbe Grafik");
+  assert.deepEqual([mr.zug, mr.variante, mr.notenzug, mr.eigen, maxPoints(mr), mr.hinweis, mr.minutes], ["M", "C", "R", undefined, 40, m.hinweis, m.minutes]);
+  assert.equal(mr.title, "Probe 10 (M7): Einen informierenden Text schreiben (R-Schlüssel)");
   for (const p of [r, m]) {
     assert.equal(maxPoints(p), 40); assert.equal(p.notenzug, undefined, "Notenschlüssel nach dem Zug des Kindes (M- und R-Schlüssel)");
     assert.equal(p.title, "Probe 10 (" + p.zug + "7): Einen informierenden Text schreiben");

@@ -15,7 +15,10 @@
  *           Zusammenfassung, eigener Meinung, Begründung und Tipp – jeder Teil in eigenen Feldern (teile), damit KI und
  *           Lehrkraft den Aufbau sehen. Einleitung, Hauptteil und Schluss zusammen etwa 150 bis 200 Wörter (¾ Seite von Hand).
  * 40 Punkte (Rechtschreibung 2 Punkte – mit Notenschutz 38). R7 und M7 schreiben dieselben Aufgaben; die Note richtet sich
- * nach dem Zug des Kindes (M: 50 % = Note 4, R: 50 % = Note 3). Nur Fassung A (keine Nachschreiber-Variante B).
+ * nach dem Zug des Kindes (M: 50 % = Note 4, R: 50 % = Note 3). Keine Nachschreiber-Variante B.
+ * Seit 17.12.2026 zusätzlich Fassung C für M7 (Wunsch der Lehrkraft: „kannst du noch r version erstellen … alles gleich nun
+ * r-schlüssel“): dieselben Aufgaben, Note nach dem R-Schlüssel (notenzug "R"). Sie zählt als dieselbe Probe wie A (nicht
+ * eigen): Wer A abgegeben hat, kann C nicht beginnen, und umgekehrt. Die Lehrkraft schaltet für die M-Klasse A oder C frei.
  * LehrplanPLUS D7 2.1 und 2.3 (Informationen aus kontinuierlichen und nichtlinearen Texten entnehmen), 3.1 (Schreibprozess
  * planen, adressatengerecht schreiben), 3.2 (informierende Texte verfassen), 1.2 (eigene Meinung begründen).
  * Sachtext und Grafik eigenständig für GRUMI erstellt; die Sachinformationen über Fledermäuse stimmen, der Stollen am
@@ -145,5 +148,7 @@ const ALLE = {
 
 module.exports = {
   "d7-p10-r-a": probe(10, "R", "A", { ...ALLE, title: "Probe 10 (R7): Einen informierenden Text schreiben", items: AUFGABEN }),
-  "d7-p10-m-a": probe(10, "M", "A", { ...ALLE, title: "Probe 10 (M7): Einen informierenden Text schreiben", items: AUFGABEN })
+  "d7-p10-m-a": probe(10, "M", "A", { ...ALLE, title: "Probe 10 (M7): Einen informierenden Text schreiben", items: AUFGABEN }),
+  // M7 mit R-Schlüssel (Fassung C): alles gleich, nur die Note nach dem R-Schlüssel (50 % = Note 3)
+  "d7-p10-m-c": probe(10, "M", "C", { ...ALLE, title: "Probe 10 (M7): Einen informierenden Text schreiben (R-Schlüssel)", notenzug: "R", items: AUFGABEN })
 };
