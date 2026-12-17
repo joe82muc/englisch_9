@@ -759,7 +759,10 @@ function registerVokabeltestRoutes(app, opts) {
       prompt: it.prompt,
       direction: it.direction,
       // Bei unregelmäßigen Verben („drive, drove, driven“) sieht das Kind, dass alle drei Formen gefragt sind
-      hint: [it.hint, verbFormen(it.solutions).length ? VERB_HINWEIS : ""].filter(Boolean).join(" · ")
+      hint: [it.hint, verbFormen(it.solutions).length ? VERB_HINWEIS : ""].filter(Boolean).join(" · "),
+      // verb: die Testseite kann die drei Formen als Tabelle wie im Buch abfragen (Englisch 7 Unit 2, seit 17.12.2026);
+      // sie schickt sie als eine Antwort „see, saw, seen“ zurück
+      ...(verbFormen(it.solutions).length ? { verb: true } : {})
     }));
 
     // Testregeln: Was schon gezählt ist (auch auf einem anderen Gerät), zählt weiter – auch seit wann die Seite

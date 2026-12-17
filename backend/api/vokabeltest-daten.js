@@ -1029,6 +1029,66 @@ const e7ru2t1 = e7u2Test("7R", 1, e7ru2Words1, "Intro bis Topic 1");
 const e7ru2t2 = e7u2Test("7R", 2, e7ru2Words2, "Topic 2 bis Presentation skills");
 
 /* ==================================================================
+   Englisch 7M - Unit 2 - Probe 1: unregelmaessige Verben und Vokabeln (Stand 17.12.2026)
+   Wunsch der Lehrkraft vom 17.12.2026: "mach dann noch eine probe englisch 7 zu unregelmaessigen verben plus
+   vokabeln unit 2 bis 'time of the year' das steht im text. m-schluessel, ohne note 6 bei verlassen.
+   kopierversuche notieren. 15 unregelmaessige verben mit allen drei formen abfragen so wie im buch als tabelle,
+   durcheinander. plus 15 vokabeln. insgesamt 30 punkte."
+   Teil A (Aufgabe 1-15): Verben aus der "List of irregular verbs" im Buch (S. 118-119), durcheinander (nicht in
+     Buchreihenfolge). Vorgegeben ist das Deutsch der Buchliste, das Kind schreibt infinitive, simple past und past
+     participle in eine Tabelle wie im Buch (Testseite 7/Englisch_7/unit2/test/vokabeltest.html, Feld "verb" beim
+     Start). Loesung "see, saw, seen" = Verbaufgabe (verbFormen, vokabeltest.js): 1 Punkt nur, wenn alle drei Formen
+     stimmen; "was" oder "were" reicht. Ausgewaehlt: Verben, deren Deutsch in der Liste eindeutig ist (nicht
+     do/make "machen; tun", ride/drive "fahren", say/tell "sagen"), ohne "wake up" (zwei Woerter).
+   Teil B (Aufgabe 16-30): 15 Vokabeln von Intro bis "time of year" (Film, direkt nach dem Text) - Fassungen wie in
+     den Vokabeltests 1 und 2 von 7M; "time of the year" zaehlt auch.
+   Nur 7M: M-Zug-Notenschluessel (ohne gradeScale, 50 % = Note 4). Testregeln wie alle Vokabeltests (TEST_REGEL):
+   keine Note 6, nichts gibt von selbst ab, Verlassen bringt eine Warnung, Kopierversuche mit Text festgehalten.
+   ================================================================== */
+const e7mu2probe1 = {
+  id: "e7m-u2-probe1",
+  title: "7M · Probe - Unregelmäßige Verben und Vokabeln bis time of year",
+  unit: "Englisch 7M / Unit 2",
+  classLevel: "7M",
+  direction: "de-en",
+  items: [
+    // --- A: unregelmaessige Verben (Deutsch wie in der Buchliste) ---
+    { prompt: "sehen", direction: "de-en", solutions: ["see, saw, seen"] },
+    { prompt: "kaufen", direction: "de-en", solutions: ["buy, bought, bought"] },
+    { prompt: "schreiben", direction: "de-en", solutions: ["write, wrote, written"] },
+    { prompt: "kosten", direction: "de-en", solutions: ["cost, cost, cost"] },
+    { prompt: "trinken", direction: "de-en", solutions: ["drink, drank, drunk"] },
+    { prompt: "sein", direction: "de-en", solutions: ["be, was/were, been"] },
+    { prompt: "denken; glauben", direction: "de-en", solutions: ["think, thought, thought"] },
+    { prompt: "vergessen", direction: "de-en", solutions: ["forget, forgot, forgotten"] },
+    { prompt: "laufen; rennen", direction: "de-en", solutions: ["run, ran, run"] },
+    { prompt: "gehen; fahren", direction: "de-en", solutions: ["go, went, gone"] },
+    { prompt: "verlieren", direction: "de-en", solutions: ["lose, lost, lost"] },
+    { prompt: "werfen", direction: "de-en", solutions: ["throw, threw, thrown"] },
+    { prompt: "fliegen", direction: "de-en", solutions: ["fly, flew, flown"] },
+    { prompt: "essen", direction: "de-en", solutions: ["eat, ate, eaten"] },
+    { prompt: "(aus)wählen", direction: "de-en", solutions: ["choose, chose, chosen"] },
+
+    // --- B: Vokabeln Unit 2, Intro bis time of year ---
+    { prompt: "Burg; Schloss", direction: "de-en", solutions: ["castle"] },
+    { prompt: "Wettkampf; Wettbewerb", direction: "de-en", solutions: ["competition"] },
+    { prompt: "schottisch; aus Schottland", direction: "de-en", solutions: ["Scottish"] },
+    { prompt: "Abenteuer; Erlebnis", direction: "de-en", solutions: ["adventure"] },
+    { prompt: "gefährlich", direction: "de-en", solutions: ["dangerous"] },
+    { prompt: "vorsichtig; sorgfältig", direction: "de-en", solutions: ["careful"] },
+    { prompt: "(sich) entscheiden; beschließen", direction: "de-en", solutions: ["to decide; decide"] },
+    { prompt: "spannend; aufregend", direction: "de-en", solutions: ["exciting"] },
+    { prompt: "schon einmal; jemals", direction: "de-en", solutions: ["ever"], hint: "Have you ... been to Wales?" },
+    { prompt: "herausfinden", direction: "de-en", solutions: ["to find out; find out"] },
+    { prompt: "gelegentlich", direction: "de-en", solutions: ["occasionally"] },
+    { prompt: "Jahrhundert", direction: "de-en", solutions: ["century"] },
+    { prompt: "zwischen", direction: "de-en", solutions: ["between"] },
+    { prompt: "tapfer; mutig", direction: "de-en", solutions: ["brave"] },
+    { prompt: "Jahreszeit", direction: "de-en", solutions: ["time of year; time of the year"] }
+  ]
+};
+
+/* ==================================================================
    Englisch 7M und 7R - Unit 3 "Welcome to Ireland" - Vokabeltests (Stand 14.11.2026)
    Nur Deutsch -> Englisch: Deutsch ist vorgegeben, die Schueler schreiben das englische Wort.
    Stehen zwei deutsche Bedeutungen da, ist trotzdem nur EIN englisches Wort gesucht.
@@ -1440,6 +1500,7 @@ const TESTS = {
   [e7mu2t2.id]: e7mu2t2,
   [e7ru2t1.id]: e7ru2t1,
   [e7ru2t2.id]: e7ru2t2,
+  [e7mu2probe1.id]: e7mu2probe1,
   [e7mu3t1.id]: e7mu3t1,
   [e7mu3t2.id]: e7mu3t2,
   [e7ru3t1.id]: e7ru3t1,
